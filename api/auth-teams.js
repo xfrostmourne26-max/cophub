@@ -6,10 +6,16 @@
 //   TEAMS_CLIENT_ID       ID do aplicativo (client id) registrado no Microsoft Entra ID
 //   TEAMS_TENANT_ID       ID do tenant (diretório) — só contas desse tenant entram
 //   SUPABASE_JWT_SECRET   Supabase → Project Settings → API → JWT Settings → "Legacy JWT secret"
+//   TEAMS_ALLOWED_TENANTS (opcional) outros tenants permitidos, separados por vírgula
+//   TEAMS_AUTHORITY       (opcional) normalmente não precisa: com TEAMS_ALLOWED_TENANTS vira "organizations" sozinho
 //   ALLOWED_EMAIL_DOMAINS (opcional) ex.: "pm.pr.gov.br,copom.pr.gov.br"
 import crypto from 'node:crypto';
 
 const TENANT = process.env.TEAMS_TENANT_ID || '7808e005-1489-4374-954b-d3b08f193920';
+// Contas de quais diretórios podem entrar (tenant da empresa). Separe por vírgula.
+const ALLOWED_TENANTS = [TENANT, ...(process.env.TEAMS_ALLOWED_TENANTS || '').split(',')].map((t) => t.trim().toLowerCase()).filter(Boolean);
+// "organizations" = app multilocatário (aceita contas de outros diretórios, filtradas acima).
+const AUTHORITY = process.env.TEAMS_AUTHORITY || (ALLOWED_TENANTS.length > 1 ? 'organizations' : TENANT);
 const CLIENT = process.env.TEAMS_CLIENT_ID || '';
 const JWT_SECRET = process.env.SUPABASE_JWT_SECRET || '';
 const DOMAINS = (process.env.ALLOWED_EMAIL_DOMAINS || '')
@@ -24,7 +30,7 @@ const bufToB64u = (b) => Buffer.from(b).toString('base64').replace(/=/g, '').rep
 let jwksCache = { keys: null, at: 0 };
 async function getJwks(force = false) {
   if (!force && jwksCache.keys && Date.now() - jwksCache.at < 6 * 3600 * 1000) return jwksCache.keys;
-  const r = await fetch(`https://login.microsoftonline.com/${TENANT}/discovery/v2.0/keys`);
+  const r = await fetch(`https://login.microsoftonline.com/common/discovery/v2.0/keys`);
   if (!r.ok) throw new Error('jwks');
   jwksCache = { keys: (await r.json()).keys || [], at: Date.now() };
   return jwksCache.keys;
@@ -56,8 +62,9 @@ async function verifyTeamsToken(token) {
   const now = Math.floor(Date.now() / 1000);
   if (!claims.exp || claims.exp < now - 30) throw new Error('expirado');
   if (claims.nbf && claims.nbf > now + 30) throw new Error('nbf');
-  if (claims.tid !== TENANT) throw new Error('tenant');
-  const issOk = claims.iss === `https://login.microsoftonline.com/${TENANT}/v2.0` || claims.iss === `https://sts.windows.net/${TENANT}/`;
+  const tid = String(claims.tid || '').toLowerCase();
+  if (!ALLOWED_TENANTS.includes(tid)) throw new Error(`tenant ${tid} não permitido`);
+  const issOk = claims.iss === `https://login.microsoftonline.com/${claims.tid}/v2.0` || claims.iss === `https://sts.windows.net/${claims.tid}/`;
   if (!issOk) throw new Error('iss');
   const audOk = CLIENT && (claims.aud === CLIENT || String(claims.aud).endsWith(`/${CLIENT}`));
   if (!audOk) throw new Error('aud');
@@ -92,7 +99,7 @@ export default async function handler(req, res) {
   }
   if (req.method === 'OPTIONS') return res.status(204).end();
   // Dados públicos do app, para o login no navegador (nenhum segredo aqui).
-  if (req.method === 'GET') return res.status(200).json({ clientId: CLIENT, tenantId: TENANT });
+  if (req.method === 'GET') return res.status(200).json({ clientId: CLIENT, tenantId: AUTHORITY });
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   if (!CLIENT || !JWT_SECRET) return res.status(500).json({ error: 'config', detail: 'Defina TEAMS_CLIENT_ID e SUPABASE_JWT_SECRET na Vercel.' });
 

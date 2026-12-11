@@ -85,7 +85,7 @@ async function tokenDoNavegador() {
     const r = await app.acquireTokenSilent({ account, scopes: SCOPES, forceRefresh: expira < Date.now() / 1000 + 120 });
     return r.idToken;
   }
-  if (Date.now() - Number(sessionStorage.getItem(SSO_KEY) || 0) < 15000) {
+  if (Date.now() - Number(sessionStorage.getItem(SSO_KEY) || 0) < 5000) {
     throw Object.assign(new Error('Sem sessão Microsoft.'), { errorCode: 'login_required' });
   }
   sessionStorage.setItem(SSO_KEY, String(Date.now()));
