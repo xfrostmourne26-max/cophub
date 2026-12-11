@@ -3,7 +3,7 @@ import { CONFIG } from './config.js';
 
 const C = CONFIG.CAPI;
 
-function send(msg) {
+export function sendToCapi(msg) {
   return new Promise((resolve) => {
     try {
       if (!window.chrome?.runtime?.sendMessage) return resolve(null);
@@ -12,20 +12,28 @@ function send(msg) {
   });
 }
 
-const storeUrl = () => (/Edg\//.test(navigator.userAgent) ? C.EDGE_STORE : C.CHROME_STORE);
+const novaQue = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }) > 0;
+
+// O content script do Capi grava a versão instalada no <html> (funciona com instalação manual).
+const instalada = () => document.documentElement.dataset.capiVersion || '';
 
 export async function mountCapiButton(btn) {
   if (!btn) return;
-  const ping = await send({ type: 'PING_EXTENSION' });
-  btn.textContent = ping?.installed ? `Capi v${ping.version}` : 'Instalar o Capi 🦫';
-  btn.title = ping?.installed ? 'Verificar atualização do Capi' : 'Instalar a extensão Capi';
-  btn.addEventListener('click', async () => {
-    const p = await send({ type: 'PING_EXTENSION' });
-    if (!p?.installed) return window.open(storeUrl(), '_blank', 'noopener');
-    btn.textContent = 'Verificando…';
-    const r = await send({ type: 'UPDATE_NOW' });
-    if (r?.updating) btn.textContent = 'Atualizando… 🦫';
-    else if (r?.updateAvailable) { btn.textContent = 'Nova versão — baixar'; window.open(r.releaseUrl || C.GITHUB_FALLBACK, '_blank', 'noopener'); }
-    else btn.textContent = `Capi v${p.version} ✓`;
+  let ultima = '';
+  const pintar = () => {
+    const v = instalada();
+    const velha = v && ultima && novaQue(ultima, v);
+    btn.textContent = !v ? 'Baixar o Capi 🦫' : velha ? `Atualizar o Capi (v${ultima})` : `Capi v${v}${ultima ? ' ✓' : ''}`;
+    btn.title = !v ? 'Baixar o .zip e instalar manualmente' : velha ? `Você tem a v${v}` : 'Abrir o repositório do Capi';
+  };
+  btn.addEventListener('click', () => {
+    const v = instalada();
+    window.open(!v || (ultima && novaQue(ultima, v)) ? C.ZIP : C.REPO, '_blank', 'noopener');
   });
+  new MutationObserver(pintar).observe(document.documentElement, { attributes: true, attributeFilter: ['data-capi-version'] });
+  pintar();
+  try {
+    ultima = (await (await fetch(C.MANIFEST, { cache: 'no-store' })).json()).version;
+    pintar();
+  } catch (_) { /* sem GitHub: mostra só a versão instalada */ }
 }

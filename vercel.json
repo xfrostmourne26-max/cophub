@@ -9,12 +9,32 @@
           "key": "Content-Security-Policy",
           "value": "frame-ancestors 'self' https://teams.microsoft.com https://*.teams.microsoft.com https://teams.cloud.microsoft https://*.cloud.microsoft https://*.office.com https://*.microsoft365.com https://*.skype.com"
         },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
       ]
     }
   ],
   "functions": {
-    "api/*.js": { "maxDuration": 15 }
-  }
+    "api/*.js": {
+      "maxDuration": 15
+    }
+  },
+  "redirects": [
+    {
+      "source": "/sida",
+      "destination": "/sana",
+      "permanent": false
+    },
+    {
+      "source": "/sida/:path*",
+      "destination": "/sana/:path*",
+      "permanent": false
+    }
+  ]
 }

@@ -1,14 +1,18 @@
 // Configuração única do hub (lida por header.js, teams-auth.js e capi-install.js).
 export const CONFIG = {
-  // Deep link da aba do Teams (Teams → seu app → "Copiar link"). Troque SEU_APP_ID / SEU_ENTITY_ID.
-  TEAMS_TAB_URL: 'https://teams.microsoft.com/l/entity/SEU_APP_ID/SEU_ENTITY_ID',
-  // Endpoint que troca o token do Teams por um JWT do Supabase (api/auth-teams.js).
-  AUTH_ENDPOINT: '/api/auth-teams',
-  // Extensão Capi (ID fixo da loja) — usado pelo botão "Instalar/Atualizar o Capi".
+  // Teams web: usado quando é preciso abrir uma aba para o login.
+  TEAMS_URL: 'https://teams.cloud.microsoft/',
+  // Endpoint que troca o token da Microsoft por um JWT do Supabase (api/auth-teams.js).
+  // No Live Server (localhost) não existem as funções /api: usa as da Vercel.
+  AUTH_ENDPOINT: ['localhost', '127.0.0.1'].includes(location.hostname)
+    ? 'https://cophub.vercel.app/api/auth-teams'
+    : '/api/auth-teams',
+  // Extensão Capi: instalação manual pelo GitHub. A versão publicada é a do manifest.json da branch main.
   CAPI: {
     EXTENSION_ID: 'kjedfeekicilimiennackbacephaibbh',
-    CHROME_STORE: 'https://chromewebstore.google.com/detail/capidelta/kjedfeekicilimiennackbacephaibbh',
-    EDGE_STORE: 'https://microsoftedge.microsoft.com/addons/detail/capidelta/kjedfeekicilimiennackbacephaibbh',
-    GITHUB_FALLBACK: 'https://github.com/xfrostmourne26-max/capi-delta/releases/latest'
+    REPO: 'https://github.com/xfrostmourne26-max/capi-delta',
+    ZIP: 'https://github.com/xfrostmourne26-max/capi-delta/archive/refs/heads/main.zip',
+    MANIFEST: 'https://raw.githubusercontent.com/xfrostmourne26-max/capi-delta/main/manifest.json'
   }
+
 };

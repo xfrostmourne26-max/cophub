@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light" data-capi="sana">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SANA</title>
+  <meta name="capi:page" content="SANA">
+  <script>
+    try { document.documentElement.setAttribute("data-theme", localStorage.getItem("copom_theme") || "light"); } catch (_) {}
+  </script>
+  <link rel="stylesheet" href="/shared/header.css">
+  <link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/sana/style.css">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</head>
+<body>
+<!-- Header único: logo, navegação, busca do SANA, conta e tema -->
+<div id="app-header"></div>
+
+<!-- Peças do SANA que são movidas para dentro do header único -->
+<div hidden>
+    <button type="button" class="btn icon-btn mobile-only" id="btn-menu-mobile" onclick="toggleDrawerMobile()" aria-label="Abrir menu">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+  <div class="search" id="sana-busca">
+    <form id="form-busca" role="search">
+      <input id="busca" type="search" placeholder="Buscar por código, natureza, alinhamento ou ficha..." autocomplete="off">
+      <button type="button" class="btn-datas" title="Filtrar por data" aria-label="Filtrar por data" onclick="this.closest('.search').classList.toggle('com-datas')"><i class="fa-regular fa-calendar"></i></button>
+      <button type="submit"><i class="fa-solid fa-magnifying-glass"></i> <span>Buscar</span></button>
+    </form>
+    <div class="search-dates">
+      <label for="busca-data-de">De: <input type="date" id="busca-data-de"></label>
+      <label for="busca-data-ate">Até: <input type="date" id="busca-data-ate"></label>
+      <button type="button" class="btn btn-xs" onclick="limparDatasBusca()">Limpar datas</button>
+    </div>
+    <div id="res" class="hidden" role="region" aria-label="Resultados da busca"></div>
+  </div>
+  <div class="tools" id="sana-ferramentas">
+    <div class="grp">
+      <button type="button" id="menos" title="Diminuir fonte">A−</button>
+      <span id="tam">17 px</span>
+      <button type="button" id="mais" title="Aumentar fonte">A+</button>
+    </div>
+    <span id="status" class="chip">Conectando...</span>
+  </div>
+</div>
+
+<div id="drawer-backdrop" class="drawer-backdrop hidden" onclick="fecharDrawerMobile()"></div>
+
+<div class="wrap">
+  <aside class="side" id="sidebar-drawer">
+    <div class="drawer-mobile-head mobile-only">
+      <b>Navegação</b>
+      <button type="button" class="btn btn-xs" onclick="fecharDrawerMobile()">✕</button>
+    </div>
+
+    <button type="button" class="nav" onclick="voltarInicio()"><i class="fa-solid fa-house"></i> Página inicial</button>
+    <button type="button" class="nav nav-bold" id="nav-alinhamentos-gerais" onclick="abrirAlinhamentosGerais()">
+      <i class="fa-solid fa-bullhorn"></i>
+      <span class="flex-1">Alinhamentos Gerais</span>
+      <span class="notif-pill" id="qtd-alinhamentos-sidebar">0</span>
+    </button>
+
+    <div id="bloco-notificacao-usuario" class="hidden side-block">
+      <h3><i class="fa-solid fa-bell"></i> Monitorias e Fichas</h3>
+      <button type="button" id="btn-notif-usuario" class="notif-btn" onclick="abrirCentralFichas()">
+        <span><i class="fa-solid fa-clipboard-check"></i> Minhas monitorias</span>
+        <span class="notif-pill" id="qtd-notif-usuario">0</span>
+      </button>
+      <div id="texto-notif-usuario" class="muted">Nenhuma monitoria recebida.</div>
+    </div>
+
+    <div id="bloco-qualidade-gestao" class="hidden side-block">
+      <h3><i class="fa-solid fa-chart-line"></i> Monitoria de Qualidade</h3>
+      <button type="button" id="btn-central-qualidade" class="notif-btn" onclick="abrirCentralFichas()">
+        <span><i class="fa-solid fa-folder-open"></i> Central de Qualidade (QA)</span>
+        <span class="notif-pill" id="qtd-notif-qualidade">0</span>
+      </button>
+      <div id="texto-notif-qualidade" class="muted">Aplique monitorias e gerencie notas.</div>
+    </div>
+
+    <div id="bloco-topicos-copom" class="side-block">
+      <h3>Tópicos e Fichas de Qualidade</h3>
+      <button type="button" class="btn pri w-full mb-8" id="btn-novo-topico" onclick="abrirNovoTopico()">
+        <i class="fa-solid fa-plus"></i> Novo Tópico / Ficha QA
+      </button>
+      <div id="contador-topicos" class="muted">Carregando...</div>
+      <div id="lista-topicos"></div>
+    </div>
+
+    <div class="side-block">
+      <h3>Naturezas (com conteúdo)</h3>
+      <input type="search" id="filtro-sidebar-nat" class="side-filter" placeholder="Filtrar naturezas publicadas...">
+      <div id="contador" class="muted">Carregando...</div>
+      <div id="lista"></div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- PÁGINA INICIAL -->
+    <section id="home" class="hero">
+      <p class="eyebrow">SANA · Base Operacional</p>
+      <h1>Hub de Naturezas, Alinhamentos e Monitoria de Qualidade</h1>
+      <p>Consulta rápida das <b>Naturezas com manual publicado</b>, mural de <b>Alinhamentos Gerais</b> e plataforma padrão de <b>Monitoria de Qualidade (QA)</b> para atendimento 190. Para naturezas sem manual ainda publicado, utilize a barra de busca acima.</p>
+      <div class="hero-actions">
+        <button type="button" class="btn pri" id="btn-home-ag" onclick="abrirAlinhamentosGerais()">
+          <i class="fa-solid fa-bullhorn"></i> Alinhamentos Gerais (0)
+        </button>
+        <button type="button" class="btn" id="btn-home-central" onclick="abrirCentralFichas()">
+          <i class="fa-solid fa-clipboard-check"></i> Central de Monitoria QA
+        </button>
+      </div>
+      <h2 class="sec"><i class="fa-solid fa-clock-rotate-left"></i> Publicações Recentes (por data de criação)</h2>
+      <ul id="recentes" class="recent"></ul>
+    </section>
+
+    <!-- CENTRAL DE QUALIDADE (QA) -->
+    <section id="central-fichas" class="hidden">
+      <div class="central-panel" id="central-conteudo"></div>
+    </section>
+
+    <!-- MURAL DE ALINHAMENTOS GERAIS -->
+    <section id="secao-alinhamentos-gerais" class="hidden">
+      <div class="ag-view" id="ag-conteudo"></div>
+    </section>
+
+    <!-- ARTIGO / NATUREZA / FICHA QA -->
+    <article id="artigo" class="hidden">
+      <div class="art-head-bar">
+        <div class="tabs"><span id="aba-tipo">Artigo</span></div>
+        <div class="art-edit-controls" id="art-edit-controls"></div>
+      </div>
+
+      <h1 class="title" id="titulo"></h1>
+      <div class="sub" id="subtitulo"></div>
+      <div id="vinculos" class="tags"></div>
+
+      <div id="leitura">
+        <div id="form-start-screen" class="form-start-card hidden"></div>
+        <div id="form-runner" class="hidden"></div>
+        <div id="corpo" class="art ql-editor"></div>
+      </div>
+
+      <!-- EDITOR (OCULTO POR PADRÃO — ABRE APENAS AO CLICAR EM EDITAR) -->
+      <div id="edicao" class="editor-card hidden">
+        <div class="editor-card-head">
+          <b><i class="fa-solid fa-pen-to-square"></i> Modo de Edição</b>
+          <div class="btn-row">
+            <button type="button" class="btn pri" id="btn-salvar" onclick="salvarAtual()">
+              <i class="fa-solid fa-floppy-disk"></i> Salvar alterações
+            </button>
+            <button type="button" class="btn" onclick="fecharModoEdicao()">
+              <i class="fa-solid fa-xmark"></i> Fechar edição
+            </button>
+          </div>
+        </div>
+
+        <div id="editor"></div>
+        <div id="fxstrip" class="fxstrip">
+          <span class="it"><label for="cor-dig">Cor</label><input type="color" id="cor-dig" value="#2563eb" oninput="corDigitando(this.value)"><button type="button" class="btn-link" onclick="resetCor()">Reset</button></span>
+          <span class="it"><label for="fx-estilo">Efeito</label><select id="fx-estilo" onchange="fxAplicar('fxestilo',this.value)"><option value="">Nenhum</option><option value="arcoiris">Rainbow</option><option value="brilho">Brilho</option><option value="neon">Neon</option><option value="fogo">Fogo</option><option value="ouro">Ouro</option><option value="sombra">Sombra</option><option value="contorno">Contorno</option></select></span>
+          <span class="it"><label for="fx-anim">Animação</label><select id="fx-anim" onchange="fxAplicar('fxanim',this.value)"><option value="">Nenhuma</option><option value="pulsar">Pulsar</option><option value="quicar">Quicar</option><option value="flutuar">Flutuar</option><option value="balancar">Balançar</option><option value="tremer">Tremer</option><option value="piscar">Piscar</option><option value="onda">Onda</option></select></span>
+          <span class="it"><label for="fx-cor">Cor FX</label><select id="fx-cor" onchange="fxAplicar('fxcolor',this.value)"><option value="">Padrão</option><option value="vermelho">Vermelho</option><option value="laranja">Laranja</option><option value="amarelo">Amarelo</option><option value="verde">Verde</option><option value="ciano">Ciano</option><option value="azul">Azul</option><option value="roxo">Roxo</option><option value="rosa">Rosa</option><option value="branco">Branco</option></select></span>
+          <button type="button" class="btn btn-xs" onclick="limparFx()">Limpar FX</button>
+        </div>
+        <div id="upst" class="muted">Cole imagens com Ctrl+V ou use o botão de imagem (otimização automática WebP).</div>
+        <input type="file" id="arquivo" accept="image/*" class="hidden">
+
+        <div class="builder-box">
+          <div class="builder-grid">
+            <label class="field">Data de referência
+              <input type="date" id="fb-alignment-date">
+            </label>
+          </div>
+
+          <div class="builder-toggle-row">
+            <label class="check-inline">
+              <input type="checkbox" id="chk-eh-form" onchange="toggleFormBuilder(this.checked)">
+              <span>Configurar como Ficha de Monitoria de Qualidade (QA)</span>
+            </label>
+            <button type="button" class="btn pri" onclick="aplicarModeloQA190()">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Carregar Modelo Padrão QA 190 (Ponderado + NCG)
+            </button>
+          </div>
+
+          <div id="form-builder-panel" class="hidden builder-panel">
+            <div class="builder-grid">
+              <label class="field">Subtítulo / Escopo
+                <input type="text" id="fb-subtitulo" placeholder="Ex.: Monitoria de Qualidade 190 • Atendimento Emergencial">
+              </label>
+              <label class="field">Nota de Corte / Meta (%)
+                <input type="number" id="fb-nota-corte" min="0" max="100" value="85">
+              </label>
+              <label class="field">Cor do cabeçalho
+                <input type="color" id="fb-header-cor" value="#1e3a5f">
+              </label>
+              <label class="field">Cor de destaque
+                <input type="color" id="fb-accent-cor" value="#1e3a5f">
+              </label>
+            </div>
+
+            <div class="builder-add-box">
+              <b>Adicionar Critério / Pilar de Avaliação</b>
+              <div class="builder-grid">
+                <label class="field">Bloco / Pilar
+                  <input type="text" id="fb-secao" value="1. Abertura e Protocolo">
+                </label>
+                <label class="field">Tipo de Critério
+                  <select id="fb-calculo" onchange="ajustarCamposConstrutor()">
+                    <option value="ponderado">Pontuado por Peso (C / PC / NC / N/A)</option>
+                    <option value="eliminatoria">NCG — Falha Grave / Eliminatória (Zera nota)</option>
+                    <option value="texto">Campo de Observação / Texto</option>
+                  </select>
+                </label>
+                <label class="field" id="wrap-fb-peso">Peso (pontos)
+                  <input type="number" id="fb-peso" min="1" max="100" value="10">
+                </label>
+                <label class="field" id="wrap-fb-parcial">Aceita Parcial (50%)?
+                  <select id="fb-parcial">
+                    <option value="sim">Sim (C = 100%, PC = 50%, NC = 0%)</option>
+                    <option value="nao">Não (Binário: C = 100%, NC = 0%)</option>
+                  </select>
+                </label>
+                <label class="field span-full">Critério / Pergunta de Monitoria *
+                  <input type="text" id="fb-rotulo" placeholder="Ex.: 1.1 Realizou saudação padrão e identificação institucional em até 5s?">
+                </label>
+                <label class="field span-full">Guia de Pontuação / Evidência esperada
+                  <input type="text" id="fb-detalhe" placeholder="Ex.: Deve dizer 'Polícia Militar, emergência' de forma clara e cordial.">
+                </label>
+              </div>
+              <div>
+                <button type="button" class="btn pri" onclick="adicionarItemFormulario()">
+                  <i class="fa-solid fa-plus"></i> Adicionar critério à ficha
+                </button>
+              </div>
+            </div>
+
+            <div id="fb-lista-itens" class="builder-items-list"></div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <aside class="rail">
+    <div id="rail-art" class="hidden">
+      <div class="box"><h3 id="ficha-titulo">Ficha</h3><div class="in">
+        <div class="row" id="row-cod"><span>Código</span><b id="f-cod"></b></div>
+        <div class="row" id="row-cat"><span>Categoria</span><span id="f-cat"></span></div>
+        <div class="row" id="row-vinc"><span>Vinculadas</span><span id="f-vinc"></span></div>
+        <div class="row"><span>Data ref.</span><span id="f-alinhamento">—</span></div>
+        <div class="row"><span>Autor</span><span id="f-autor">—</span></div>
+        <div class="row"><span>Editado por</span><span id="f-editor">—</span></div>
+        <div class="row"><span>Atualizado</span><span id="f-data"></span></div>
+      </div></div>
+
+      <div class="box" id="box-toc"><h3>Neste artigo</h3><div class="in"><div id="toc" class="toc"></div></div></div>
+
+      <div class="box" id="box-ferramentas"><h3>Ferramentas</h3><div class="in">
+        <div class="acts">
+          <button type="button" class="btn" id="btn-vincular" onclick="abrirVinculos()"><i class="fa-solid fa-link"></i> Vincular naturezas</button>
+          <button type="button" class="btn danger" id="btn-excluir" onclick="excluirAtual()"><i class="fa-solid fa-trash"></i> Excluir conteúdo</button>
+        </div>
+      </div></div>
+    </div>
+  </aside>
+</div>
+
+<!-- MODAIS -->
+<div id="modal-topico" class="modal hidden"><div>
+  <div class="modal-head"><h3><i class="fa-solid fa-file-circle-plus"></i> Novo Tópico ou Ficha QA</h3><button type="button" class="btn btn-xs" onclick="fecharNovoTopico()">✕</button></div>
+  <form id="form-topico" class="modal-form">
+    <label class="field">Título *
+      <input type="text" id="t-titulo" placeholder="Ex.: Ficha de Monitoria 190 - Padrão Q4" required maxlength="140">
+    </label>
+    <label class="field">Categoria
+      <select id="t-cat">
+        <option value="Fichas de Monitoria QA">Fichas de Monitoria QA</option>
+        <option value="Rotina Operacional">Rotina Operacional</option>
+        <option value="Normas e Avisos">Normas e Avisos</option>
+        <option value="Geral">Geral</option>
+      </select>
+    </label>
+    <label class="field">Tipo
+      <select id="t-eh-form">
+        <option value="sim">Ficha de Monitoria de Qualidade (QA)</option>
+        <option value="nao">Artigo / Manual Informativo</option>
+      </select>
+    </label>
+    <label class="field">Data
+      <input type="date" id="t-alignment-date">
+    </label>
+    <p id="t-msg"></p>
+    <div class="end">
+      <button type="button" class="btn" onclick="fecharNovoTopico()">Cancelar</button>
+      <button type="submit" class="btn pri" id="t-ok">Criar</button>
+    </div>
+  </form>
+</div></div>
+
+<div id="ag-lightbox" class="ag-lightbox hidden" onclick="fecharLightboxAg()">
+  <img id="ag-lightbox-img" src="" alt="Imagem ampliada">
+</div>
+
+<div id="modal-vinculos" class="modal hidden"><div>
+  <h3><i class="fa-solid fa-link"></i> Vincular naturezas</h3>
+  <div id="v-ref" class="muted"></div>
+  <input type="search" id="v-busca" placeholder="Filtrar por código ou nome...">
+  <div id="v-lista" class="lst"></div>
+  <div class="end"><button type="button" class="btn" onclick="fecharVinculos()">Cancelar</button><button type="button" class="btn pri" id="v-salvar" onclick="salvarVinculos()">Salvar vínculos</button></div>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+<script type="module">
+  import { mountCophubHeader } from "/shared/header.js";
+  mountCophubHeader({
+    subtitle: "SANA · Sistema de Auxílio e Nível de Atendimento",
+    start: document.getElementById("btn-menu-mobile"),
+    center: document.getElementById("sana-busca"),
+    tools: document.getElementById("sana-ferramentas"),
+    sticky: true
+  });
+  // Já estando no SANA, o link "SANA" volta para a página inicial sem recarregar.
+  document.querySelector('.header-nav-link[href="/sana/"]').addEventListener("click", e => { e.preventDefault(); voltarInicio(); });
+</script>
+<script src="/sana/app.js"></script>
+</body>
+</html>

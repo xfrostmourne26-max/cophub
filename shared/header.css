@@ -256,3 +256,43 @@
 @media (max-width: 640px) {
     .header-nav { order: 3; width: 100%; margin: 0; }
 }
+
+/* ---------- Bloqueio: nada do conteúdo aparece sem login ---------- */
+html:not([data-auth="ok"]) body > :not(#app-header):not(#auth-gate):not(script),
+html:not([data-auth="ok"]) .header-slot { display: none !important; }
+
+#auth-gate {
+    max-width: 440px;
+    margin: 48px auto;
+    padding: 28px 24px;
+    display: grid;
+    gap: 12px;
+    text-align: center;
+    background: var(--bg-card);
+    color: var(--texto-principal);
+    border: 1px solid var(--cor-borda);
+    border-radius: var(--radius-borda-card);
+}
+#auth-gate h2, #auth-gate p { margin: 0; }
+#auth-gate p { color: var(--texto-secundario); font-size: .9rem; }
+.auth-gate-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.auth-gate-acoes [hidden], .auth-gate-acoes[hidden] { display: none; }
+
+/* ---------- Header único: espaços preenchidos pela página ---------- */
+.header-section.is-sticky { position: sticky; top: 0; z-index: 50; }
+.header-slot-center { flex: 1 1 280px; min-width: 0; }
+.header-slot-start, .header-slot-tools { display: flex; align-items: center; gap: 8px; }
+.header-slot:empty { display: none; }
+
+/* ---------- Conta conectada ---------- */
+.header-conta { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.header-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: grid; place-items: center; flex-shrink: 0;
+    background: var(--btn-primario); color: #fff; font-weight: 700;
+}
+.header-conta-txt { display: flex; flex-direction: column; line-height: 1.25; max-width: 200px; }
+.header-conta-txt b, .header-conta-txt small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-conta-txt b { font-size: var(--card-dinamico-fontSize); color: var(--texto-principal); }
+.header-conta-txt small { font-size: 11px; color: var(--texto-secundario); }
+.header-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }

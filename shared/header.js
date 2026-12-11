@@ -1,23 +1,26 @@
-import { CONFIG } from "./config.js";
-import { ready, getAuthState, onAuth } from "./teams-auth.js";
+import { getAuthState, onAuth } from "./teams-auth.js";
+import { abrirTeams } from "./teams-tab.js";
 import { mountCapiButton } from "./capi-install.js";
 
 const NAV = [
   { href: "/copycom/", label: "Copycom" },
-  { href: "/SANA/", label: "SANA" }
+  { href: "/sana/", label: "SANA" }
 ];
 
-export function mountCopomHeader(options = {}) {
+export function mountCophubHeader(options = {}) {
+  // center / tools / start: elementos da própria página que passam a morar no header único.
   const {
-    subtitle = "Sistema de Auxílio a Ocorrências COPOM"
+    subtitle = "Sistema de Auxílio a Ocorrências COPOM",
+    start, center, tools, sticky = false
   } = options;
 
   const container = document.getElementById("app-header");
   if (!container) return;
 
-  // Todos os links usam "/" inicial para funcionar de /, /copycom/ e /SANA/
+  // Todos os links usam "/" inicial para funcionar de /, /copycom/ e /sana/
   container.innerHTML = `
-    <header class="header-section">
+    <header class="header-section${sticky ? " is-sticky" : ""}">
+      <div class="header-slot header-slot-start"></div>
       <div class="header-logo">
         <div style="display: flex; align-items: center; gap: 15px;">
           <a href="/" style="text-decoration: none; color: inherit;">
@@ -35,7 +38,10 @@ export function mountCopomHeader(options = {}) {
         ${NAV.map((n) => `<a class="header-nav-link${location.pathname.startsWith(n.href) ? " is-active" : ""}" href="${n.href}">${n.label}</a>`).join("")}
       </nav>
 
+      <div class="header-slot header-slot-center"></div>
+
       <div class="header-section-btn">
+        <div class="header-slot header-slot-tools"></div>
         <button id="btnCapi" type="button" class="header-ext-btn" aria-label="Extensão Capi">Capi 🦫</button>
 
         <button id="btnTema" class="theme-toggle" type="button" title="Modo Noturno" aria-label="Alternar tema claro ou escuro" aria-pressed="false">
@@ -62,15 +68,21 @@ export function mountCopomHeader(options = {}) {
           </span>
         </button>
 
-        <button id="btnAuth" type="button" class="header-auth-btn" aria-label="Autenticação Teams">
-          Conectando...
-        </button>
+        <div id="conta" class="header-conta"></div>
       </div>
     </header>
   `;
 
+  [["start", start], ["center", center], ["tools", tools]].forEach(([nome, el]) => {
+    const slot = container.querySelector(`.header-slot-${nome}`);
+    if (el) slot.appendChild(el); else slot.remove(); // mover preserva os eventos já ligados
+  });
+  const header = container.firstElementChild;
+  new ResizeObserver(() => document.documentElement.style.setProperty("--header-h", `${header.offsetHeight}px`)).observe(header);
+  if (sticky) container.style.display = "contents";
+
   initSharedTheme();
-  syncTeamsAuthButton();
+  syncConta();
   mountCapiButton(document.getElementById("btnCapi"));
 }
 
@@ -90,25 +102,37 @@ function initSharedTheme() {
   });
 }
 
-function syncTeamsAuthButton() {
-  const btnAuth = document.getElementById("btnAuth");
-  if (!btnAuth) return;
+// Conectado: mostra a conta no lugar do botão "Abrir no Teams".
+function syncConta() {
+  const conta = document.getElementById("conta");
+  if (!conta) return;
 
   const render = ({ status, user }) => {
     if (status === "conectado") {
-      btnAuth.textContent = user?.name || user?.email || "Teams conectado";
-      btnAuth.title = `Conectado via Teams${user?.email ? ` (${user.email})` : ""}`;
-      btnAuth.onclick = null;
-    } else if (status === "fora") {
-      btnAuth.textContent = "Abrir no Teams";
-      btnAuth.title = "Este sistema usa o login do Microsoft Teams";
-      btnAuth.onclick = () => window.open(CONFIG.TEAMS_TAB_URL, "_blank", "noopener,noreferrer");
+      const foto = () => {
+        const a = conta.querySelector(".header-avatar");
+        if (!user.foto || !a) return;
+        const img = new Image();
+        img.src = user.foto;
+        img.alt = "";
+        a.replaceChildren(img);
+      };
+      if (conta.dataset.email === user.email) return foto(); // não apaga o cargo já preenchido
+      conta.dataset.email = user.email;
+      conta.title = user.email;
+      conta.innerHTML = `<span class="header-avatar" aria-hidden="true"></span><span class="header-conta-txt"><b></b><small id="conta-cargo"></small></span>`;
+      conta.querySelector(".header-avatar").textContent = (user.name || user.email).charAt(0).toUpperCase();
+      conta.querySelector("b").textContent = user.name || user.email;
+      conta.querySelector("small").textContent = user.email;
+      foto();
     } else {
-      btnAuth.textContent = "Conectando...";
+      delete conta.dataset.email;
+      conta.title = "";
+      conta.innerHTML = `<button type="button" class="header-auth-btn">Abrir no Teams</button>`;
+      conta.firstElementChild.onclick = () => abrirTeams();
     }
   };
 
   render(getAuthState());
   onAuth(render);
-  ready.then(render);
 }

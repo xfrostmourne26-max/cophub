@@ -18,8 +18,7 @@
   <main class="hub-home">
     <section class="hub-hero">
       <h2 id="hub-titulo">Central COPHUB</h2>
-      <p id="teams-msg">Verificando conexão com o Microsoft Teams...</p>
-      <a id="teams-redirect" class="hub-btn" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir aba no Teams</a>
+      <p id="teams-msg">Escolha uma ferramenta.</p>
     </section>
 
     <nav class="hub-links" aria-label="Ferramentas">
@@ -27,31 +26,21 @@
         <b>Copycom</b>
         <span>Gerador de textos de ocorrências. Busque por categoria ou por qualquer opção dentro delas.</span>
       </a>
-      <a class="hub-card" href="/SANA/">
+      <a class="hub-card" href="/sana/">
         <b>SANA</b>
-        <span>Naturezas, alinhamentos gerais e monitoria de qualidade.</span>
+        <span>Sistema de Auxílio e Nível de Atendimento: naturezas, alinhamentos gerais e monitoria de qualidade.</span>
       </a>
     </nav>
   </main>
 
   <script type="module">
-    import { mountCopomHeader } from "/shared/header.js";
-    import { CONFIG } from "/shared/config.js";
-    import { ready } from "/shared/teams-auth.js";
+    import { mountCophubHeader } from "/shared/header.js";
+    import { conectado } from "/shared/teams-auth.js";
 
-    mountCopomHeader({ subtitle: "Central COPHUB" });
+    mountCophubHeader({ subtitle: "Central COPHUB" });
 
-    const msgEl = document.getElementById("teams-msg");
-    const linkEl = document.getElementById("teams-redirect");
-    linkEl.href = CONFIG.TEAMS_TAB_URL;
-
-    ready.then(({ status, user }) => {
-      if (status === "conectado") {
-        msgEl.textContent = `Olá, ${user.name}. Você está conectado pelo Teams — escolha uma ferramenta.`;
-      } else {
-        msgEl.textContent = "Você não está dentro do Microsoft Teams. O login é feito pela sua conta do Teams.";
-        linkEl.hidden = false;
-      }
+    conectado.then(({ user }) => {
+      document.getElementById("teams-msg").textContent = `Olá, ${user.name}. Escolha uma ferramenta.`;
     });
   </script>
 </body>

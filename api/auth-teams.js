@@ -1,4 +1,4 @@
-// Vercel Serverless Function — POST /api/auth-teams
+// Vercel Serverless Function — GET (config pública) e POST /api/auth-teams
 // Troca o token SSO do Microsoft Teams (getAuthToken) por um JWT do Supabase.
 // Assim TODO o projeto (Copycom, SANA, CAPI) usa uma única autenticação: a conta do Teams.
 //
@@ -70,7 +70,7 @@ function signSupabaseJwt({ sub, email, name }) {
   const payload = {
     aud: 'authenticated',
     role: 'authenticated',
-    iss: 'copomplus-teams',
+    iss: 'cophub-teams',
     sub,
     email,
     iat: now,
@@ -85,6 +85,14 @@ function signSupabaseJwt({ sub, email, name }) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  const origin = req.headers.origin || '';
+  if (/^http:\/\/localhost(:\d+)?$/.test(origin)) { // desenvolvimento local (Live Server)
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization');
+  }
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  // Dados públicos do app, para o login no navegador (nenhum segredo aqui).
+  if (req.method === 'GET') return res.status(200).json({ clientId: CLIENT, tenantId: TENANT });
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   if (!CLIENT || !JWT_SECRET) return res.status(500).json({ error: 'config', detail: 'Defina TEAMS_CLIENT_ID e SUPABASE_JWT_SECRET na Vercel.' });
 
