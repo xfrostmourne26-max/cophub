@@ -1,32 +1,65 @@
 # COPHUB — hub (Copycom + SANA)
 
-Site estático + funções serverless na **Vercel**. Um só login para tudo: **conta do Microsoft Teams (SSO)**.
+Site estático + funções serverless na **Vercel**. Login **sem TI**: a extensão Capi lê, do próprio
+Microsoft Teams Web já aberto no navegador, qual conta está logada (nome + e-mail) e manda para o
+CopHub. Não passa pelo Microsoft Entra ID — por isso não existe tela de "precisa de aprovação do
+administrador".
 
 ```
 index.html, styles.css      página inicial do hub
-shared/                     header.js/css (header único), config.js, teams-auth.js, teams-tab.js, capi-install.js, vendor/ (MSAL)
+shared/                     header.js/css (header único), config.js, teams-auth.js, teams-tab.js, capi-install.js
 copycom/                    gerador de textos (busca por categoria OU por qualquer opção dentro delas)
 sana/                       naturezas, alinhamentos gerais e monitoria (Supabase)
-api/auth-teams.js           troca o token do Teams por um JWT do Supabase
+api/auth-teams.js           recebe {email, name} do Capi, grava/consulta o cargo no Supabase e assina um JWT
 api/capi-api.js             backend do chat do Capi (Gemini) — única cópia
-teams/manifest.template.json  manifesto do app do Teams (abas Hub, Copycom, SANA)
+teams/manifest.template.json  manifesto do app do Teams (opcional — não tem relação com o login; veja o aviso no fim deste arquivo)
 vercel.json, package.json
 ```
 
-## 1) Login pelo Teams (uma vez)
+## 1) Autenticação sem TI — como funciona e como configurar
 
-1. **Microsoft Entra ID → Registros de aplicativo → Novo**: single-tenant. Anote o *Application (client) ID* e o *Directory (tenant) ID*.
-2. **Expor uma API**: URI do ID do aplicativo = `api://cophub.vercel.app/<client-id>`; crie o escopo `access_as_user`
-   (quem pode consentir: Administradores e usuários); em *Aplicativos cliente autorizados* adicione, com esse escopo:
-   `1fec8e78-bce4-4aaf-ab1b-5451cc387264` (app desktop/mobile do Teams) e `5e3ce6c0-2b1f-4285-8d4b-75ee78787346` (Teams web).
-3. **Autenticação → Adicionar plataforma → Aplicativo de página única (SPA)**: URI de redirecionamento
-   `https://cophub.vercel.app/`. Em *Manifest*: `accessTokenAcceptedVersion` = `2`.
-4. **Vercel → Settings → Environment Variables**:
-   `TEAMS_CLIENT_ID`, `TEAMS_TENANT_ID`, `SUPABASE_JWT_SECRET` (Supabase → Project Settings → API → JWT Settings → *Legacy JWT secret*),
-   `GEMINI_API_KEY`, e opcionais `ALLOWED_EMAIL_DOMAINS`, `GEMINI_MODEL`, `CAPI_ALLOWED_ORIGINS`.
-5. Edite `teams/manifest.template.json` (troque `SEU_APP_ID` pelo client id, adicione `color.png` 192×192 e `outline.png` 32×32),
-   zipe os 3 arquivos e envie em *Teams → Aplicativos → Gerenciar → Enviar um app*.
-6. **Login obrigatório**: sem conta Microsoft validada, nenhuma página mostra conteúdo.
+A extensão Capi, quando você abre uma aba do Teams, lê o cache de login que o **próprio Teams Web**
+já grava no navegador (a mesma técnica que o Teams usa para se manter logado — não é nenhum token
+emitido para o CopHub). Ela guarda esse nome + e-mail e responde quando o CopHub pergunta "quem é
+você". O CopHub manda isso para `api/auth-teams.js`, que:
+
+1. confere se o domínio do e-mail está em `ALLOWED_EMAIL_DOMAINS`;
+2. cria a pessoa em `PERFIS_ACESSO` (cargo `atendente` por padrão) se for a primeira vez, ou só
+   consulta o cargo se ela já existir;
+3. assina um JWT do Supabase com esse e-mail — é esse JWT, lido pelas políticas de RLS, que decide
+   o que a pessoa pode ler ou escrever.
+
+**⚠️ Isto não é validado pela Microsoft.** Qualquer pessoa com o F12 aberto no CopHub pode chamar o
+passo 3 com qualquer e-mail e receber um JWT válido para ele — a única barreira real é o domínio
+permitido. Funciona bem para um grupo pequeno e de confiança (o que você descreveu: "eu conheço
+todos que vão usar"), mas não é segurança no sentido formal. Se um dia a Minsait aprovar o app no
+Entra ID, dá para voltar a validar de verdade — foi por isso que esse caminho existiu antes.
+
+**Configuração (Vercel → Settings → Environment Variables):**
+
+| Variável | De onde vem | Obrigatória |
+|---|---|---|
+| `SUPABASE_URL` | Supabase → Project Settings → API → *Project URL* | sim |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API → *service_role* (secreta!) | sim |
+| `SUPABASE_JWT_SECRET` | Supabase → Project Settings → API → JWT Settings → *Legacy JWT secret* | sim |
+| `ALLOWED_EMAIL_DOMAINS` | ex.: `minsait.com,pm.pr.gov.br` | fortemente recomendada |
+| `GEMINI_API_KEY` | chave do Capi (chat IA) | sim, para o chat |
+
+`SUPABASE_SERVICE_ROLE_KEY` só é usada dentro da função serverless (nunca chega ao navegador),
+mas ignora toda política de RLS — trate-a como uma senha de administrador do banco.
+
+**Remova estas (ficaram do caminho antigo via Entra ID, não são mais lidas por nada):**
+`TEAMS_CLIENT_ID`, `TEAMS_TENANT_ID`, `TEAMS_ALLOWED_TENANTS`, `TEAMS_AUTHORITY`.
+Pode apagar também o registro "CopHub" no Entra ID, se quiser — não é mais chamado.
+
+**Dando/trocando cargos:** só você, direto no SQL Editor do Supabase:
+```sql
+update public."PERFIS_ACESSO" set papel = 'supervisor' where lower(email) = lower('pessoa@minsait.com');
+```
+
+**`teams/manifest.template.json`:** é para abrir o CopHub como uma aba *dentro* do app do Teams
+(conveniência de navegação). Não tem nenhuma relação com login — pode ignorar esse arquivo por
+enquanto.
 
 ## 2) Banco do SANA
 
