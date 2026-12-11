@@ -1,0 +1,84 @@
+/* ==========================================================================
+   COPYCOM — estilos SÓ desta página.
+   Cores, tema claro/escuro, reset (* {margin:0;padding:0}), fonte Inter, raios e
+   sombras vêm do /styles.css do HUB (carregado ANTES deste arquivo no index.html).
+   Os nomes abaixo (--paper, --ink...) são apenas apelidos dos tokens do HUB.
+   ========================================================================== */
+:root{
+  --paper:var(--bg-card);--ink:var(--texto-principal);--muted:var(--texto-secundario);--line:var(--cor-borda);
+  --box:var(--btn-secundario);--accent:var(--btn-primario);--link:var(--btn-primario);
+  --soft:color-mix(in srgb,var(--btn-primario) 12%,var(--bg-card));
+  --ok:#065f46;--warn:#b45309
+}
+[data-theme="dark"]{--ok:#6ee7b7;--warn:#fbbf24}
+.hidden{display:none!important}
+main button{font:inherit;cursor:pointer;color:inherit}
+main button:disabled{opacity:.45;cursor:not-allowed}
+main a{color:var(--link)}
+main :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ===== BARRA DA PÁGINA ===== */
+.page-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.page-bar-nome{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted)}
+.page-bar-nome i{color:var(--accent)}
+.chip,.btn{border:1px solid var(--input-borda);background:var(--box);border-radius:var(--radius-borda-btn);padding:6px 10px;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;text-decoration:none;color:var(--ink)}
+.btn:hover:not(:disabled){background:var(--soft)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:hover:not(:disabled){filter:brightness(1.1);background:var(--accent)}
+.btn-xs{padding:3px 8px;font-size:11.5px}
+.btn-link{border:0;background:none;padding:0 4px;text-decoration:underline;font-size:11px;color:var(--link)}
+
+/* ===== PÁGINA ===== */
+main{width:calc(100% - 24px);max-width:1180px;margin:20px auto 32px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-borda-card);box-shadow:var(--shadow-sm);padding:24px clamp(14px,2.4vw,36px) 40px}
+.eyebrow{color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:700;font-size:11.5px;margin:0 0 6px}
+h1.title{font:800 clamp(22px,2.8vw,32px)/1.2 "Inter",system-ui,sans-serif;margin:0 0 6px;padding-bottom:6px;border-bottom:1px solid var(--line);word-break:break-word}
+.lead{color:var(--muted);line-height:1.6;max-width:70ch;margin:8px 0 18px}
+.muted{color:var(--muted);font-size:12px;padding:4px 2px}
+
+/* ===== TELA INICIAL: BUSCA DE CATEGORIA ===== */
+.combo{position:relative;max-width:640px}
+.combo input{width:100%;padding:12px 14px;font-size:16px;border:1px solid var(--line);border-radius:var(--radius-borda-btn);background:var(--box);color:var(--ink)}
+.combo input:focus{outline:2px solid var(--accent);background:var(--paper)}
+#sugestoes{list-style:none;margin:4px 0 0;padding:6px;position:absolute;left:0;right:0;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-borda-btn);box-shadow:var(--shadow);max-height:360px;overflow:auto;z-index:20}
+#sugestoes li{padding:9px 10px;border-radius:var(--radius-borda-btn);cursor:pointer;display:flex;flex-direction:column;gap:2px}
+#sugestoes li[aria-selected=true],#sugestoes li:hover{background:var(--soft)}
+#sugestoes li b{font-size:14px}
+#sugestoes li span{font-size:11.5px;color:var(--muted)}
+#sugestoes li.vazio{cursor:default;color:var(--muted);font-style:italic}
+#sugestoes li.vazio:hover{background:none}
+.avisos{margin-top:18px;max-width:760px;border:1px solid var(--warn);background:var(--box);border-radius:var(--radius-borda-btn);padding:10px 14px;font-size:13px;color:var(--warn)}
+.avisos ul{margin:6px 0 0;padding-left:18px}
+
+/* ===== TELA DO GERADOR ===== */
+.gerador{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:14px}
+.card{border:1px solid var(--line);background:var(--box);border-radius:var(--radius-borda-card);padding:14px;display:grid;gap:12px;min-width:0}
+.card h2{margin:0;font:700 15px "Inter",system-ui,sans-serif}
+.saida-card{position:sticky;top:16px}
+.campo{display:grid;gap:4px;min-width:0}
+.campo>label,.campo legend,.campo .rotulo{font-size:13px;font-weight:600;color:var(--ink);padding:0}
+.campo .ajuda{font-size:11.5px;color:var(--muted)}
+.campo .req{color:#dc2626;margin-left:2px}
+.campo input[type=text],.campo input[type=number],.campo input[type=date],.campo input[type=time],.campo select,.campo textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius-borda-btn);background:var(--paper);color:var(--ink);font:inherit;font-size:14px}
+.campo textarea{min-height:84px;resize:vertical}
+.campo fieldset{border:0;padding:0;margin:0;display:grid;gap:4px;min-width:0}
+.opcao{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:3px 2px;cursor:pointer}
+.opcao input{width:16px;height:16px;accent-color:var(--accent);flex-shrink:0}
+.grupo{margin:6px 0 0;font:700 12px "Inter",system-ui,sans-serif;color:var(--muted);letter-spacing:.04em;border-bottom:1px solid var(--line);padding-bottom:3px}
+#saida{width:100%;min-height:260px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-borda-btn);background:var(--paper);color:var(--ink);font-family:inherit;font-size:14px;line-height:1.6;resize:vertical}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.status{font-size:12px;color:var(--muted)}
+.status.pend{color:var(--warn);font-weight:600}
+.status.ok{color:var(--ok);font-weight:600}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:#fff;padding:9px 16px;border-radius:var(--radius-borda-btn);font-size:13px;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+
+@media(max-width:860px){
+  .gerador{grid-template-columns:1fr}
+  .saida-card{position:static}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+#sugestoes li mark{background:color-mix(in srgb,var(--caixa-sugestao,#b9822e) 35%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+#sugestoes li .hit{font-size:12px;color:var(--ink);padding:2px 0 2px 8px;border-left:2px solid var(--line)}
+#sugestoes li .hit i{font-style:normal;color:var(--muted)}
+#sugestoes li .hit:not(.mais):hover{border-left-color:var(--accent);background:var(--box)}
+#sugestoes li .hit.mais{color:var(--muted);font-style:italic}

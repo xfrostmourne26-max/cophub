@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light" data-capi="copycom">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Copycom — Gerador de textos</title>
+  <meta name="capi:page" content="copycom">
+
+  <!-- Aplica o tema salvo antes de desenhar a página (evita "piscar" claro/escuro) -->
+  <script>
+    try { document.documentElement.setAttribute("data-theme", localStorage.getItem("copom_theme") || "light"); } catch (_) {}
+  </script>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/shared/header.css">
+  <link rel="stylesheet" href="/styles.css">   <!-- tema, reset e tokens do HUB -->
+  <link rel="stylesheet" href="style.css">     <!-- só o que é do Copycom -->
+  <link rel="icon" type="image/png" href="/favicon.png">
+</head>
+<body>
+<!-- Header compartilhado do projeto (logo, tema, login Teams) -->
+<div id="app-header"></div>
+
+<main>
+  <!-- Barra da página (o header do topo é só o compartilhado) -->
+  <div class="page-bar">
+    <span class="page-bar-nome"><i class="fa-solid fa-file-pen"></i> Copycom · Gerador de textos de ocorrências</span>
+    <button type="button" class="btn" id="btn-limpar" data-capi="btn-limpar" title="Apaga tudo e volta ao início">
+      <i class="fa-solid fa-eraser"></i> Limpar
+    </button>
+  </div>
+
+  <!-- TELA INICIAL -->
+  <section id="tela-inicio">
+    <h1 class="title">Qual é a situação?</h1>
+    <p class="lead">Digite o nome da categoria <b>ou qualquer palavra/situação que exista dentro dela</b> (ex.: acidente, furto, colisão, capotamento). Aparecem todas as categorias que têm esse termo, e ao escolher uma opção ela já abre marcada.</p>
+
+    <div class="combo">
+      <input type="text" id="busca-categoria" data-capi="categoria-input" placeholder="Digite uma categoria, palavra ou opção..."
+             autocomplete="off" autocapitalize="off" spellcheck="false"
+             role="combobox" aria-expanded="false" aria-controls="sugestoes" aria-autocomplete="list" aria-label="Categoria">
+      <ul id="sugestoes" role="listbox" class="hidden"></ul>
+    </div>
+    <p class="muted" id="resumo-busca" aria-live="polite"></p>
+    <p class="muted" id="contagem"></p>
+    <div id="avisos" class="avisos hidden" role="alert"></div>
+  </section>
+
+  <!-- TELA DO GERADOR -->
+  <section id="tela-gerador" class="hidden">
+    <p class="eyebrow">Categoria</p>
+    <h1 class="title" id="cat-nome"></h1>
+    <p class="lead" id="cat-desc"></p>
+
+    <div class="gerador">
+      <div class="card" id="card-campos">
+        <h2><i class="fa-solid fa-list-check"></i> Opções</h2>
+        <div id="campos" style="display:grid;gap:12px"></div>
+      </div>
+
+      <div class="card saida-card">
+        <h2><i class="fa-solid fa-file-lines"></i> Texto gerado</h2>
+        <textarea id="saida" data-capi="texto-gerado" aria-label="Texto gerado" placeholder="O texto aparece aqui conforme você preenche as opções."></textarea>
+        <div id="status" class="status" role="status"></div>
+        <div class="acoes">
+          <button type="button" class="btn pri" id="btn-copiar" data-capi="btn-copiar"><i class="fa-solid fa-copy"></i> Copiar texto</button>
+          <button type="button" class="btn" id="btn-limpar-campos"><i class="fa-solid fa-rotate-left"></i> Limpar campos</button>
+        </div>
+        <p class="muted">Você pode ajustar o texto à mão, mas ele é refeito quando alguma opção mudar.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<script type="module">
+  import { mountCopomHeader } from "/shared/header.js";
+
+  mountCopomHeader();   /* header padrão, igual em todas as páginas */
+</script>
+
+<!-- Categorias (edite este arquivo para adicionar situações, campos e textos) -->
+<script src="categorias.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

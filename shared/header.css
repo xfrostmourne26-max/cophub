@@ -1,0 +1,258 @@
+/* ==========================================================
+   HEADER COMPARTILHADO — /shared/header.css
+   Depende das variáveis CSS (--bg-card, --cor-borda, etc.)
+   definidas no :root e [data-theme="dark"] de cada página.
+   ========================================================== */
+
+.header-section {
+    background-color: var(--bg-card);
+    border-bottom: 1px solid var(--cor-borda);
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    box-shadow: var(--shadow-sm);
+    transition:
+        background-color var(--transition-padrao),
+        border-color var(--transition-padrao);
+}
+
+.header-logo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.header-logo h1 {
+    font-size: clamp(1.15rem, 1.8vw, 1.5rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--texto-principal);
+}
+
+.subtitulo {
+    font-size: clamp(0.75rem, 1vw, 0.85rem);
+    color: var(--texto-secundario);
+}
+
+.header-section-btn {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Links / Botões de navegação no header */
+.header-ext-btn,
+.header-wiki-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background-color: var(--btn-secundario);
+    color: var(--texto-principal);
+    border: 1.5px solid var(--input-borda);
+    border-radius: var(--radius-borda-btn);
+    font-size: var(--card-dinamico-fontSize);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition:
+        background-color var(--transition-padrao),
+        border-color var(--transition-padrao),
+        color var(--transition-tema),
+        transform var(--transition-padrao),
+        box-shadow var(--transition-padrao);
+}
+
+.header-ext-btn:hover,
+.header-wiki-btn:hover {
+    background-color: var(--bg-input-hover);
+    border-color: var(--btn-primario);
+    color: var(--btn-primario);
+    box-shadow: var(--shadow);
+    transform: translateY(-1px);
+}
+
+.header-ext-btn:active,
+.header-wiki-btn:active {
+    transform: translateY(0);
+    box-shadow: var(--shadow-sm);
+}
+
+.header-ext-btn:focus-visible,
+.header-wiki-btn:focus-visible,
+.header-auth-btn:focus-visible,
+.theme-toggle:focus-visible {
+    outline: 2px solid var(--btn-primario);
+    outline-offset: 2px;
+}
+
+.header-ext-icon,
+.header-wiki-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    opacity: 0.85;
+}
+
+/* Botão de autenticação / status Teams no header */
+.header-auth-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background-color: var(--btn-primario);
+    color: #ffffff;
+    border: none;
+    border-radius: var(--radius-borda-btn);
+    font-size: var(--card-dinamico-fontSize);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition:
+        background-color var(--transition-padrao),
+        transform 0.1s,
+        box-shadow var(--transition-padrao);
+}
+
+.header-auth-btn:hover {
+    background-color: color-mix(in srgb, var(--btn-primario), black 15%);
+    box-shadow: var(--shadow);
+}
+
+.header-auth-btn:active {
+    transform: scale(0.96);
+}
+
+/* Toggle Switch de Tema (Sol / Lua) */
+.theme-toggle {
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+}
+
+.theme-toggle-track {
+    position: relative;
+    width: 56px;
+    height: 30px;
+    border-radius: 999px;
+    background-color: var(--btn-secundario);
+    border: 1.5px solid var(--input-borda);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 7px;
+    transition:
+        background-color var(--transition-padrao),
+        border-color var(--transition-padrao);
+}
+
+.theme-toggle-icon {
+    width: 14px;
+    height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+}
+
+.theme-toggle-icon--sun {
+    color: var(--caixa-sugestao);
+}
+
+.theme-toggle-icon--moon {
+    color: var(--btn-primario);
+}
+
+.theme-toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: var(--bg-card);
+    box-shadow: var(--shadow-sm);
+    transition:
+        transform var(--transition-padrao),
+        background-color var(--transition-padrao);
+}
+
+[data-theme="dark"] .theme-toggle-thumb {
+    transform: translateX(26px);
+}
+
+/* Logos do Header (fundo isolado + inversão apenas na imagem) */
+.logo-fundo {
+    background-color: var(--bg-card);
+    border-radius: var(--radius-borda-btn);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.logo-cliente-header,
+.user-panel-footer img {
+    height: 32px;
+    width: auto;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    pointer-events: none;
+    user-select: none;
+    filter: invert(0.8);
+}
+
+[data-theme="dark"] .logo-cliente-header,
+[data-theme="dark"] .user-panel-footer img {
+    filter: none;
+}
+
+@media (max-width: 600px) {
+    .header-section {
+        padding: 12px 16px;
+    }
+}
+/* Navegação entre sistemas (Copycom / SANA) */
+.header-nav {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-right: auto;
+    margin-left: 12px;
+}
+
+.header-nav-link {
+    padding: 7px 12px;
+    border-radius: var(--radius-borda-btn);
+    color: var(--texto-secundario);
+    font-size: var(--card-dinamico-fontSize);
+    font-weight: 600;
+    text-decoration: none;
+    border: 1.5px solid transparent;
+    transition: color var(--transition-padrao), border-color var(--transition-padrao), background-color var(--transition-padrao);
+}
+
+.header-nav-link:hover {
+    color: var(--btn-primario);
+    border-color: var(--input-borda);
+}
+
+.header-nav-link.is-active {
+    color: var(--btn-primario);
+    background-color: var(--btn-secundario);
+    border-color: var(--input-borda);
+}
+
+@media (max-width: 640px) {
+    .header-nav { order: 3; width: 100%; margin: 0; }
+}

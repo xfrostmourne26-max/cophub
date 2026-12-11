@@ -1,0 +1,27 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "2.0.0",
+  "id": "SEU_APP_ID",
+  "developer": {
+    "name": "COPOM",
+    "websiteUrl": "https://copomplus.vercel.app",
+    "privacyUrl": "https://copomplus.vercel.app",
+    "termsOfUseUrl": "https://copomplus.vercel.app"
+  },
+  "name": { "short": "COPHUB", "full": "COPHUB — Copycom e SANA" },
+  "description": { "short": "Copycom e SANA do COPOM", "full": "Hub COPHUB: gerador de textos (Copycom) e naturezas/alinhamentos/qualidade (SANA)." },
+  "icons": { "outline": "outline.png", "color": "color.png" },
+  "accentColor": "#3D5A80",
+  "staticTabs": [
+    { "entityId": "hub", "name": "COPHUB", "contentUrl": "https://copomplus.vercel.app/", "websiteUrl": "https://copomplus.vercel.app/", "scopes": ["personal"] },
+    { "entityId": "copycom", "name": "Copycom", "contentUrl": "https://copomplus.vercel.app/copycom", "websiteUrl": "https://copomplus.vercel.app/copycom", "scopes": ["personal"] },
+    { "entityId": "SANA", "name": "SANA", "contentUrl": "https://copomplus.vercel.app/SANA", "websiteUrl": "https://copomplus.vercel.app/SANA", "scopes": ["personal"] }
+  ],
+  "permissions": ["identity", "messageTeamMembers"],
+  "validDomains": ["copomplus.vercel.app"],
+  "webApplicationInfo": {
+    "id": "SEU_APP_ID",
+    "resource": "api://copomplus.vercel.app/SEU_APP_ID"
+  }
+}

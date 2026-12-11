@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light" data-capi="hub">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COPHUB</title>
+  <meta name="capi:page" content="hub" />
+  <script>
+    try { document.documentElement.setAttribute("data-theme", localStorage.getItem("copom_theme") || "light"); } catch (_) {}
+  </script>
+  <link rel="stylesheet" href="/shared/header.css" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+</head>
+<body>
+  <div id="app-header"></div>
+
+  <main class="hub-home">
+    <section class="hub-hero">
+      <h2 id="hub-titulo">Central COPHUB</h2>
+      <p id="teams-msg">Verificando conexão com o Microsoft Teams...</p>
+      <a id="teams-redirect" class="hub-btn" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir aba no Teams</a>
+    </section>
+
+    <nav class="hub-links" aria-label="Ferramentas">
+      <a class="hub-card" href="/copycom/">
+        <b>Copycom</b>
+        <span>Gerador de textos de ocorrências. Busque por categoria ou por qualquer opção dentro delas.</span>
+      </a>
+      <a class="hub-card" href="/SANA/">
+        <b>SANA</b>
+        <span>Naturezas, alinhamentos gerais e monitoria de qualidade.</span>
+      </a>
+    </nav>
+  </main>
+
+  <script type="module">
+    import { mountCopomHeader } from "/shared/header.js";
+    import { CONFIG } from "/shared/config.js";
+    import { ready } from "/shared/teams-auth.js";
+
+    mountCopomHeader({ subtitle: "Central COPHUB" });
+
+    const msgEl = document.getElementById("teams-msg");
+    const linkEl = document.getElementById("teams-redirect");
+    linkEl.href = CONFIG.TEAMS_TAB_URL;
+
+    ready.then(({ status, user }) => {
+      if (status === "conectado") {
+        msgEl.textContent = `Olá, ${user.name}. Você está conectado pelo Teams — escolha uma ferramenta.`;
+      } else {
+        msgEl.textContent = "Você não está dentro do Microsoft Teams. O login é feito pela sua conta do Teams.";
+        linkEl.hidden = false;
+      }
+    });
+  </script>
+</body>
+</html>
