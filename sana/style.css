@@ -1,5 +1,5 @@
 :root{
-  /* Paleta do HUB (mesma do Copycom e do header compartilhado) */
+  /* Paleta do HUB (mesma do COPYCOM e do header compartilhado) */
   --bg:#f0f3f8;--paper:#ffffff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--soft:#eef2f8;
   --link:#3d5a80;--accent:#3d5a80;--box:#f8fafc;--read:17px;color-scheme:light;
   /* Tokens exigidos pelo header compartilhado (/shared/header.css) */

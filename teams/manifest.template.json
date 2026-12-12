@@ -9,13 +9,13 @@
     "privacyUrl": "https://cophub.vercel.app",
     "termsOfUseUrl": "https://cophub.vercel.app"
   },
-  "name": { "short": "COPHUB", "full": "COPHUB — Copycom e SANA" },
-  "description": { "short": "Copycom e SANA do COPOM", "full": "Hub COPHUB: gerador de textos (Copycom) e naturezas/alinhamentos/qualidade (SANA)." },
+  "name": { "short": "COPHUB", "full": "COPHUB — COPYCOM e SANA" },
+  "description": { "short": "COPYCOM e SANA do COPOM", "full": "Hub COPHUB: gerador de textos (COPYCOM) e naturezas/alinhamentos/qualidade (SANA)." },
   "icons": { "outline": "outline.png", "color": "color.png" },
   "accentColor": "#3D5A80",
   "staticTabs": [
     { "entityId": "hub", "name": "COPHUB", "contentUrl": "https://cophub.vercel.app/", "websiteUrl": "https://cophub.vercel.app/", "scopes": ["personal"] },
-    { "entityId": "copycom", "name": "Copycom", "contentUrl": "https://cophub.vercel.app/copycom", "websiteUrl": "https://cophub.vercel.app/copycom", "scopes": ["personal"] },
+    { "entityId": "copycom", "name": "COPYCOM", "contentUrl": "https://cophub.vercel.app/copycom", "websiteUrl": "https://cophub.vercel.app/copycom", "scopes": ["personal"] },
     { "entityId": "sana", "name": "SANA", "contentUrl": "https://cophub.vercel.app/sana", "websiteUrl": "https://cophub.vercel.app/sana", "scopes": ["personal"] }
   ],
   "permissions": ["identity", "messageTeamMembers"],

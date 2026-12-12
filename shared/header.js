@@ -1,7 +1,7 @@
 import { mountCapiButton } from "./capi-install.js";
 
 const NAV = [
-  { href: "/copycom/", label: "Copycom" },
+  { href: "/copycom/", label: "COPYCOM" },
   { href: "/sana/", label: "SANA" }
 ];
 

@@ -3,6 +3,6 @@
   "version": "2.1.0",
   "private": true,
   "type": "module",
-  "description": "Hub COPHUB (Copycom + SANA) — site estático + funções serverless (Vercel).",
+  "description": "Hub COPHUB (COPYCOM + SANA) — site estático + funções serverless (Vercel).",
   "engines": { "node": ">=20" }
 }

@@ -1,6 +1,6 @@
-# COPHUB — hub (Copycom + SANA)
+# COPHUB — hub (COPYCOM + SANA)
 
-Site estático + funções serverless na **Vercel**. CopHub e Copycom são **livres, sem login**. O
+Site estático + funções serverless na **Vercel**. CopHub e COPYCOM são **livres, sem login**. O
 SANA também é livre para *ler*; só pede conta (e-mail/senha, do próprio Supabase) para quem vai
 **criar, editar ou excluir** naturezas, tópicos, alinhamentos gerais ou fichas — exatamente como no
 antigo "Wiki COPOM". A extensão Capi continua avisando sobre mensagens importantes do Teams, mas
