@@ -35,13 +35,8 @@
 
   <script type="module">
     import { mountCophubHeader } from "/shared/header.js";
-    import { conectado } from "/shared/teams-auth.js";
 
     mountCophubHeader({ subtitle: "Central COPHUB" });
-
-    conectado.then(({ user }) => {
-      document.getElementById("teams-msg").textContent = `Olá, ${user.name}. Escolha uma ferramenta.`;
-    });
   </script>
 </body>
 </html>

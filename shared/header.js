@@ -1,5 +1,3 @@
-import { getAuthState, onAuth } from "./teams-auth.js";
-import { abrirTeams } from "./teams-tab.js";
 import { mountCapiButton } from "./capi-install.js";
 
 const NAV = [
@@ -18,6 +16,7 @@ export function mountCophubHeader(options = {}) {
   if (!container) return;
 
   // Todos os links usam "/" inicial para funcionar de /, /copycom/ e /sana/
+  // Sem exigir login: o CopHub é de leitura livre — só o SANA pede conta para publicar/editar.
   container.innerHTML = `
     <header class="header-section${sticky ? " is-sticky" : ""}">
       <div class="header-slot header-slot-start"></div>
@@ -67,8 +66,6 @@ export function mountCophubHeader(options = {}) {
             <span class="theme-toggle-thumb"></span>
           </span>
         </button>
-
-        <div id="conta" class="header-conta"></div>
       </div>
     </header>
   `;
@@ -82,7 +79,6 @@ export function mountCophubHeader(options = {}) {
   if (sticky) container.style.display = "contents";
 
   initSharedTheme();
-  syncConta();
   mountCapiButton(document.getElementById("btnCapi"));
 }
 
@@ -100,39 +96,4 @@ function initSharedTheme() {
     localStorage.setItem("copom_theme", next);
     btnTema.setAttribute("aria-pressed", String(next === "dark"));
   });
-}
-
-// Conectado: mostra a conta no lugar do botão "Abrir no Teams".
-function syncConta() {
-  const conta = document.getElementById("conta");
-  if (!conta) return;
-
-  const render = ({ status, user }) => {
-    if (status === "conectado") {
-      const foto = () => {
-        const a = conta.querySelector(".header-avatar");
-        if (!user.foto || !a) return;
-        const img = new Image();
-        img.src = user.foto;
-        img.alt = "";
-        a.replaceChildren(img);
-      };
-      if (conta.dataset.email === user.email) return foto(); // não apaga o cargo já preenchido
-      conta.dataset.email = user.email;
-      conta.title = user.email;
-      conta.innerHTML = `<span class="header-avatar" aria-hidden="true"></span><span class="header-conta-txt"><b></b><small id="conta-cargo"></small></span>`;
-      conta.querySelector(".header-avatar").textContent = (user.name || user.email).charAt(0).toUpperCase();
-      conta.querySelector("b").textContent = user.name || user.email;
-      conta.querySelector("small").textContent = user.email;
-      foto();
-    } else {
-      delete conta.dataset.email;
-      conta.title = "";
-      conta.innerHTML = `<button type="button" class="header-auth-btn">Abrir no Teams</button>`;
-      conta.firstElementChild.onclick = () => abrirTeams();
-    }
-  };
-
-  render(getAuthState());
-  onAuth(render);
 }

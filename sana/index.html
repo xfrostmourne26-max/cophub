@@ -43,6 +43,13 @@
       <span id="tam">17 px</span>
       <button type="button" id="mais" title="Aumentar fonte">A+</button>
     </div>
+    <span id="badge" class="chip"><i class="fa-solid fa-eye"></i> Visitante (somente leitura)</span>
+    <button type="button" class="btn pri" id="btn-entrar" onclick="abrirAcesso('login')">
+      <i class="fa-solid fa-user-lock"></i> Entrar / Cadastrar
+    </button>
+    <button type="button" class="btn hidden" id="btn-sair" onclick="sair()">
+      <i class="fa-solid fa-right-from-bracket"></i> Sair
+    </button>
     <span id="status" class="chip">Conectando...</span>
   </div>
 </div>
@@ -269,6 +276,17 @@
 </div>
 
 <!-- MODAIS -->
+<div id="modal-acesso" class="modal hidden"><div>
+  <div class="modal-head"><h3 id="acesso-titulo">Entrar no SANA</h3><button type="button" class="btn btn-xs" onclick="fecharAcesso()">✕</button></div>
+  <div class="grp w-full"><button type="button" class="flex-1" onclick="abrirAcesso('login')">Entrar</button><button type="button" class="flex-1" onclick="abrirAcesso('cadastro')">Cadastrar</button></div>
+  <form id="form-acesso" class="modal-form">
+    <input type="email" id="a-email" placeholder="E-mail institucional" required>
+    <input type="password" id="a-senha" placeholder="Senha (mín. 6 caracteres)" required minlength="6">
+    <p id="a-msg"></p>
+    <button type="submit" class="btn pri" id="a-ok">Entrar</button>
+  </form>
+</div></div>
+
 <div id="modal-topico" class="modal hidden"><div>
   <div class="modal-head"><h3><i class="fa-solid fa-file-circle-plus"></i> Novo Tópico ou Ficha QA</h3><button type="button" class="btn btn-xs" onclick="fecharNovoTopico()">✕</button></div>
   <form id="form-topico" class="modal-form">

@@ -10,14 +10,10 @@ const safeStorage = {
   removeItem: k => { try { window.localStorage.removeItem(k); } catch (_) { delete memoryStorage[k]; } }
 };
 
-/* Autenticação única: conta do Teams. O token vem de /shared/teams-auth.js (troca o SSO do Teams por um
-   JWT do Supabase em /api/auth-teams). Fora do Teams o token é null e o cliente usa a chave pública (visitante). */
-const authPronto = () => window.cophubAuth
-  ? Promise.resolve(window.cophubAuth)
-  : new Promise(r => window.addEventListener('cophub:auth-loaded', () => r(window.cophubAuth), { once: true }));
-
+/* Autenticação própria do SANA (conta/senha do Supabase) — qualquer um lê sem login;
+   só entrando dá para criar/editar/excluir posts, tópicos, naturezas, fichas. */
 const sb = supabase.createClient(SB_URL, SB_KEY, {
-  accessToken: async () => (await authPronto()).getSupabaseToken()
+  auth: { storage: safeStorage, persistSession: true, autoRefreshToken: true }
 });
 
 const $ = id => document.getElementById(id);
@@ -107,8 +103,11 @@ fonte(0);
 /* ===== Autenticação e Permissões ===== */
 function uiPermissoes() {
   const logado = !!(user && role);
-  const cargoEl = $('conta-cargo');
-  if (cargoEl && logado) cargoEl.textContent = rotuloCargo(role);
+  $('badge').innerHTML = logado
+    ? `<i class="fa-solid fa-user-check"></i> ${escapeHtml(user.email)} · <b>${rotuloCargo(role)}</b>`
+    : '<i class="fa-solid fa-eye"></i> Visitante (somente leitura)';
+  $('btn-entrar').classList.toggle('hidden', logado);
+  $('btn-sair').classList.toggle('hidden', !logado);
 
   const okEdit = podeGerir();
   const okQual = podeGerir();
@@ -143,12 +142,14 @@ function uiPermissoes() {
   }
 }
 
+let uidAtual; /* undefined = ainda não carregado nenhuma vez */
+
 async function carregarPapel(u) {
-  user = u || null; role = null;
+  user = u || null; role = null; uidAtual = user?.id ?? null;
   if (user) {
     /* O papel nunca é escrito pelo navegador: a função garantir_perfil() (SQL, SECURITY DEFINER) cria a
        linha como 'atendente' no primeiro acesso e devolve o papel atual. Promover alguém = Table Editor. */
-    const { data, error } = await sb.rpc('garantir_perfil', { p_nome: user.name || null });
+    const { data, error } = await sb.rpc('garantir_perfil', { p_nome: null });
     if (error) console.warn('[SANA] Falha ao carregar permissão (SQL aplicado? RLS?):', error.message);
     role = CARGOS.includes(norm(data)) ? norm(data) : 'atendente';
     await carregarFichasPreenchidas();
@@ -161,10 +162,54 @@ async function carregarPapel(u) {
   if (!$('central-fichas').classList.contains('hidden')) abrirCentralFichas();
 }
 
-/* Sem tela de login própria: quem não está no Teams é visitante (somente leitura). */
-function exigirLogin(msg) {
-  alert(msg || 'Abra o SANA pelo Microsoft Teams para entrar com a sua conta.');
+/* ===== Login / cadastro próprios do SANA (conta e senha, igual ao antigo Wiki COPOM) ===== */
+let modoAcesso = 'login';
+function abrirAcesso(aba) {
+  modoAcesso = aba || 'login';
+  $('acesso-titulo').textContent = modoAcesso === 'login' ? 'Entrar no SANA' : 'Criar conta (acesso imediato)';
+  $('a-ok').textContent = modoAcesso === 'login' ? 'Entrar' : 'Cadastrar e entrar';
+  $('a-msg').textContent = '';
+  $('modal-acesso').classList.remove('hidden');
 }
+function fecharAcesso() { $('modal-acesso').classList.add('hidden'); }
+window.abrirAcesso = abrirAcesso;
+window.fecharAcesso = fecharAcesso;
+
+async function sair() {
+  formIniciado = false; fichaAtivaId = null; modoEdicaoAberto = false; editorKey = null;
+  await sb.auth.signOut();
+  await carregarPapel(null);
+}
+window.sair = sair;
+
+function exigirLogin() { abrirAcesso('login'); }
+
+$('form-acesso')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('a-email').value.trim(), password = $('a-senha').value;
+  $('a-ok').disabled = true; $('a-msg').textContent = 'Processando...';
+  try {
+    if (modoAcesso === 'login') {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      await carregarPapel(data.user);
+      fecharAcesso();
+    } else {
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) throw error;
+      let usuarioAtivo = data.session?.user || data.user;
+      if (!data.session) {
+        const loginRes = await sb.auth.signInWithPassword({ email, password });
+        if (loginRes.error) {
+          throw new Error('Desative "Confirm email" em Authentication > Providers > Email no Supabase para login imediato.');
+        }
+        usuarioAtivo = loginRes.data.user;
+      }
+      if (usuarioAtivo) { await carregarPapel(usuarioAtivo); fecharAcesso(); }
+    }
+  } catch (err) { $('a-msg').textContent = err.message || 'Falha na autenticação.'; }
+  finally { $('a-ok').disabled = false; }
+});
 
 /* ===== Carregamento de Dados ===== */
 async function carregarFichasPreenchidas() {
@@ -711,9 +756,7 @@ function agMontarComposer() {
 }
 
 async function salvarAlinhamentoGeral() {
-  if (!user) {
-    return exigirLogin('Abra o SANA pelo Microsoft Teams para salvar um Alinhamento Geral.');
-  }
+  if (!user) return exigirLogin();
   if (!podeGerir() || !agQuill) return;
   const titulo = $('ag-titulo')?.value.trim() || '';
   const autor_nome = $('ag-autor-nome')?.value.trim() || user.email;
@@ -785,7 +828,7 @@ async function excluirAlinhamentoGeral(id) {
 }
 
 async function enviarComentarioAg(id) {
-  if (!user) return alert('Abra o SANA pelo Teams para confirmar ciência ou comentar.');
+  if (!user) return exigirLogin();
   const inp = $(`ag-reply-${id}`); const texto = inp?.value.trim();
   if (!texto) return;
   if (inp) inp.disabled = true;
@@ -857,7 +900,7 @@ function agRenderFeed() {
             <span class="muted">${formatarDataHora(c.data)}</span>
           </div>`).join('')}</div>` : ''}
         <div class="ag-reply-row">
-          <input type="text" class="ag-reply-input" id="ag-reply-${id}" placeholder="${user ? 'Confirmar ciência ou comentar...' : 'Entre pelo Teams para comentar...'}" ${user ? '' : 'disabled'} onkeydown="if(event.key==='Enter'){event.preventDefault();enviarComentarioAg('${id}')}">
+          <input type="text" class="ag-reply-input" id="ag-reply-${id}" placeholder="${user ? 'Confirmar ciência ou comentar...' : 'Entre para comentar...'}" ${user ? '' : 'disabled'} onkeydown="if(event.key==='Enter'){event.preventDefault();enviarComentarioAg('${id}')}">
           <button type="button" class="btn" ${user ? '' : 'disabled'} onclick="enviarComentarioAg('${id}')" aria-label="Enviar comentário"><i class="fa-solid fa-paper-plane"></i></button>
         </div>
       </div>
@@ -1267,7 +1310,7 @@ function renderizarVisualizacao(tituloStr, registro) {
     corpo.classList.add('hidden');
     if (!user) {
       runner.classList.add('hidden'); startBox.classList.remove('hidden');
-      startBox.innerHTML = `<h2>${escapeHtml(tituloStr)}</h2><p class="muted">Entre pelo Teams para aplicar ou visualizar monitorias desta ficha.</p><button type="button" class="btn pri" onclick="exigirLogin()"><i class=\"fa-brands fa-microsoft\"></i> Entrar pelo Teams</button>`;
+      startBox.innerHTML = `<h2>${escapeHtml(tituloStr)}</h2><p class="muted">Entre para aplicar ou visualizar monitorias desta ficha.</p><button type="button" class="btn pri" onclick="exigirLogin()"><i class="fa-solid fa-user-lock"></i> Entrar</button>`;
       return;
     }
     if (!formIniciado) {
@@ -1695,16 +1738,22 @@ function abrirFichaDeCentral(id) {
 }
 
 /* ===== INICIALIZAÇÃO ===== */
+/* O Supabase dispara este evento também ao voltar para a aba e a cada renovação de token.
+   Só recarrega a interface quando o USUÁRIO realmente mudou (login/logout) — antes isso
+   reconstruía as telas e apagava o que estava sendo digitado. */
+sb.auth.onAuthStateChange((_ev, sess) => {
+  const uid = sess?.user?.id ?? null;
+  if (uidAtual === undefined || uid === uidAtual) {
+    if (sess?.user && uid === uidAtual) user = sess.user; // só atualiza o objeto do usuário
+    return;
+  }
+  setTimeout(() => carregarPapel(sess?.user || null), 0); // fora do callback: evita deadlock do supabase-js
+});
+
 window.SANAPronto = (async () => {
-  const auth = await authPronto();
-  await auth.conectado;   // nada é carregado antes do login
-  await carregarPapel(await auth.getSession());
+  const { data: { session } } = await sb.auth.getSession();
+  await carregarPapel(session?.user || null);
   await carregarDados();
-  /* Se o Teams reconectar (outra conta/renovação), só recarrega quando o USUÁRIO realmente mudou. */
-  auth.onAuth(async () => {
-    const sess = await auth.getSession();
-    if ((sess?.id || null) !== (user?.id || null)) await carregarPapel(sess);
-  });
 })();
 
 /* ===== Ponte com a extensão Capi (e quem mais precisar) =====
@@ -1725,7 +1774,6 @@ window.addEventListener('message', async e => {
   if (!m || m.source !== 'capi' || typeof m.type !== 'string' || !m.type.startsWith('SANA.')) return;
   let ok = true, data, error;
   try {
-    if (window.cophubAuth?.getAuthState().status !== 'conectado') throw new Error('nao-autenticado: entre com a conta do Teams');
     await window.SANAPronto;   // espera os dados carregarem antes de buscar
     if (m.type === 'SANA.buscar') data = SANABuscar(m.query);
     else if (m.type === 'SANA.abrir-primeiro') { data = SANABuscar(m.query); document.querySelector('#res .res-item')?.click(); }

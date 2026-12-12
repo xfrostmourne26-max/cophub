@@ -569,7 +569,6 @@ window.addEventListener('message', async e => {
   if (!m || m.source !== 'capi' || typeof m.type !== 'string' || !m.type.startsWith('copycom.')) return;
   let data, ok = true, error;
   try {
-    if (window.cophubAuth?.getAuthState().status !== 'conectado') throw new Error('nao-autenticado: entre com a conta do Teams');
     switch (m.type) {
       case 'copycom.listar': data = API.listarCategorias(); break;
       case 'copycom.estado': data = API.estado(); break;
