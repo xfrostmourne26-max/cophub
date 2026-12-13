@@ -84,9 +84,18 @@ body {
 }
 
 .hub-links {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 14px;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 16px;
+  gap: 8px;
+  border: 2px solid var(--cor-borda);
+  border-radius: var(--radius-borda-card);
+}
+
+.hub-gap{
+
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--radius-borda-card);
 }
 
 .hub-card {

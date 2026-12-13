@@ -27,6 +27,11 @@ const CARGOS_GESTAO = CARGOS.slice(1);
 
 let N = [], A = [], T = [], FICHAS = [], ALINHAMENTOS_GERAIS = [];
 let cur = null, quill = null, agQuill = null, user = null, role = null, sel = new Set(), size = 17;
+
+function atualizarHash(h) {
+  const alvo = h ? `#${h}` : '';
+  if (location.hash !== alvo) history.replaceState(null, '', alvo || (location.pathname + location.search));
+}
 let modoEdicaoAberto = false, editorKey = null;
 let formIniciado = false, fichaAtivaId = null, respostasRascunho = {};
 let agEditandoId = null, agFiltroTexto = '', agFiltroDe = '', agFiltroAte = '';
@@ -403,14 +408,14 @@ function pesquisar(v) {
     if (!okData(ag.published_at || ag.created_at)) return;
     const txt = textoLimpo(ag.conteudo_html);
     if (termos.every(k => norm(`${ag.titulo} ${ag.autor_nome} ${txt}`).includes(k))) {
-      res.push({ badge: 'Alinhamento', title: ag.titulo, snip: txt.slice(0, 110), fn: () => { abrirAlinhamentosGerais(ag.id); fecharBusca(); } });
+      res.push({ badge: 'Alinhamento', title: ag.titulo, snip: txt.slice(0, 110), kind: 'alinhamento', id: ag.id, fn: () => { abrirAlinhamentosGerais(ag.id); fecharBusca(); } });
     }
   });
   T.forEach(t => {
     if (!okData(t.alignment_date || t.created_at)) return;
     const txt = textoLimpo(t.conteudo);
     if (termos.every(k => norm(`${t.titulo} ${t.categoria} ${txt}`).includes(k))) {
-      res.push({ badge: t.eh_formulario ? 'Ficha QA' : 'Tópico', title: t.titulo, snip: txt.slice(0, 110), fn: () => { selecionarTopico(t.id); fecharBusca(); } });
+      res.push({ badge: t.eh_formulario ? 'Ficha QA' : 'Tópico', title: t.titulo, snip: txt.slice(0, 110), kind: 'topico', id: t.id, fn: () => { selecionarTopico(t.id); fecharBusca(); } });
     }
   });
   N.forEach(n => {
@@ -423,6 +428,7 @@ function pesquisar(v) {
         badge: semManual ? 'Natureza (sem manual)' : 'Natureza',
         title: `${n.id} · ${n.natureza}`,
         snip: txt ? txt.slice(0, 110) : 'Clique para abrir ou cadastrar o manual desta natureza.',
+        kind: 'natureza', id: n.id,
         fn: () => { selecionarNatureza(n.id); fecharBusca(); }
       });
     }
@@ -432,6 +438,7 @@ function pesquisar(v) {
   else res.slice(0, 45).forEach(r => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'res-item';
     b.innerHTML = `<div class="res-top"><span class="res-badge">${escapeHtml(r.badge)}</span><span class="res-title">${escapeHtml(r.title)}</span></div>${r.snip ? `<span class="res-snip">${escapeHtml(r.snip)}</span>` : ''}`;
+    if (r.kind && r.id != null) { b.dataset.kind = r.kind; b.dataset.id = r.id; }
     b.onclick = r.fn; box.append(b);
   });
   box.classList.remove('hidden');
@@ -630,6 +637,7 @@ async function abrirAlinhamentosGerais(focarId = null) {
   $('secao-alinhamentos-gerais').classList.remove('hidden');
   $('nav-alinhamentos-gerais').setAttribute('aria-current', 'page');
   fecharDrawerMobile();
+  atualizarHash(focarId ? `alinhamento-${focarId}` : 'alinhamentos');
   if (focarId) { agFiltroTexto = ''; agFiltroDe = ''; agFiltroAte = ''; if ($('ag-feed')) { $('ag-filtro-texto').value = ''; $('ag-filtro-de').value = ''; $('ag-filtro-ate').value = ''; } }
 
   /* Se existe rascunho salvo (ex.: página recarregada), reabre o editor com ele */
@@ -1001,6 +1009,7 @@ function selecionarNatureza(id, limpar = true) {
     modoEdicaoAberto = false;
   }
   cur = { kind: 'natureza', id: n.id };
+  atualizarHash(`natureza-${n.id}`);
   if (limpar) fecharBusca();
   esconderSecoes();
   $('artigo').classList.remove('hidden');
@@ -1045,6 +1054,7 @@ function selecionarTopico(id, limpar = true) {
     modoEdicaoAberto = false;
   }
   cur = { kind: 'topico', id: t.id };
+  atualizarHash(`topico-${t.id}`);
   if (limpar) fecharBusca();
   esconderSecoes();
   $('artigo').classList.remove('hidden');
@@ -1750,11 +1760,42 @@ sb.auth.onAuthStateChange((_ev, sess) => {
   setTimeout(() => carregarPapel(sess?.user || null), 0); // fora do callback: evita deadlock do supabase-js
 });
 
+/* Abre direto o que estiver no link (ex.: #natureza-123, #topico-45, #alinhamento-9, #alinhamentos) —
+   é o que permite mandar o link de UM post específico, em vez de sempre cair na página inicial. */
+// O link para o que está aberto agora mesmo — dá pra mandar pra alguém abrir direto nesse post.
+async function copiarLinkAtual() {
+  const btn = $('btn-copiar-link');
+  const original = btn.innerHTML;
+  try {
+    await navigator.clipboard.writeText(location.href);
+    btn.innerHTML = '<i class="fa-solid fa-check"></i> Link copiado!';
+  } catch (_) {
+    prompt('Copie o link:', location.href);
+  } finally {
+    setTimeout(() => { btn.innerHTML = original; }, 1800);
+  }
+}
+
+function abrirPeloHash() {
+  const h = location.hash.slice(1);
+  const m = /^(natureza|topico|alinhamento)-(.+)$/.exec(h);
+  if (!m) { if (h === 'alinhamentos') abrirAlinhamentosGerais(); return; }
+  const [, kind, idStr] = m;
+  // compara como texto (o hash é sempre string) e usa o id com o tipo original de N/T ao abrir.
+  if (kind === 'natureza') { const n = N.find(x => String(x.id) === idStr); if (n) selecionarNatureza(n.id); }
+  else if (kind === 'topico') { const t = T.find(x => String(x.id) === idStr); if (t) selecionarTopico(t.id); }
+  else abrirAlinhamentosGerais(idStr);
+}
+
 window.SANAPronto = (async () => {
   const { data: { session } } = await sb.auth.getSession();
   await carregarPapel(session?.user || null);
   await carregarDados();
+  abrirPeloHash();
 })();
+
+// Se o link mudar manualmente (voltar/avançar do navegador, ou editar a barra de endereço).
+window.addEventListener('hashchange', () => { if (window.SANAPronto) abrirPeloHash(); });
 
 /* ===== Ponte com a extensão Capi (e quem mais precisar) =====
    window.postMessage({source:'capi', id, type:'SANA.buscar'|'SANA.abrir', query}) -> {source:'SANA', id, ok, data}.
@@ -1765,7 +1806,10 @@ function SANABuscar(q) {
   return [...document.querySelectorAll('#res .res-item')].slice(0, 8).map(btn => ({
     tipo: btn.querySelector('.res-badge')?.textContent?.trim() || '',
     titulo: btn.querySelector('.res-title')?.textContent?.trim() || '',
-    trecho: btn.querySelector('.res-snip')?.textContent?.trim() || ''
+    trecho: btn.querySelector('.res-snip')?.textContent?.trim() || '',
+    kind: btn.dataset.kind || '',
+    id: btn.dataset.id || '',
+    url: btn.dataset.kind && btn.dataset.id ? `${location.origin}/sana/#${btn.dataset.kind}-${encodeURIComponent(btn.dataset.id)}` : ''
   }));
 }
 window.addEventListener('message', async e => {

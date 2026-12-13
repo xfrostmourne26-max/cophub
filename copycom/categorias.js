@@ -47,6 +47,16 @@ window.COPYCOM_CATEGORIAS = [
     ordem: ['tipo', 'local', 'veiculos', 'vitimas', 'gravidade', 'samu', 'interditada', 'hora', 'obs']
   },
 
+  /* ---------- Exemplo de categoria "só orientação" (não atendemos, só orienta e transfere) ---------- */
+  {
+    id: 'acidente-transito-orientacao',
+    nome: 'Acidente de Trânsito (orientar e transferir)',
+    descricao: 'Não é atendimento nosso — oriente o solicitante e transfira a ligação.',
+    palavrasChave: ['acidente de transito', 'acidente transito', 'batida', 'colisao', 'capotamento', 'atropelamento'],
+    orientacao: 'Oriente e transfira para o "96190".',
+    campos: []
+  },
+
   {
     id: 'perturbacao-sossego',
     nome: 'Perturbação Do Sossego',

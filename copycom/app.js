@@ -56,7 +56,8 @@ function carregarCategorias() {
     if (!c || typeof c !== 'object') { ERROS.push(`Categoria #${i + 1}: formato inválido.`); return; }
     if (!c.id) probs.push('falta "id"'); else if (ids.has(c.id)) probs.push('"id" repetido');
     if (!c.nome) probs.push('falta "nome"');
-    if (!Array.isArray(c.campos) || !c.campos.length) probs.push('"campos" vazio');
+    if (!Array.isArray(c.campos)) probs.push('"campos" deve ser uma lista (pode ser [] quando a categoria só tem "orientacao")');
+    else if (!c.campos.length && !c.orientacao) probs.push('"campos" vazio e sem "orientacao"');
     else {
       const fids = new Set();
       c.campos.forEach((f, j) => {
@@ -149,18 +150,24 @@ function marcarAtivo(i) {
   });
 }
 
+/* Lista inicial (sem digitar nada) — as primeiras categorias, no mesmo formato de "buscar()". */
+function listaPadrao() {
+  return CATS.slice(0, 8).map(c => ({ c, s: 0, via: 'categoria', hits: [] }));
+}
+
 function mostrarSugestoes() {
   const q = $('busca-categoria').value;
   const ul = $('sugestoes');
-  if (!norm(q)) { $('resumo-busca').textContent = ''; return fecharSugestoes(); }
   const termos = norm(q).split(/\s+/).filter(Boolean);
-  sugestoes = buscar(q);
+  sugestoes = termos.length ? buscar(q) : listaPadrao();
   ul.replaceChildren();
   if (!sugestoes.length) {
     ul.append(el('li', 'vazio', CATS.length ? 'Nada encontrado em nenhuma categoria nem nas opções delas.' : 'Ainda não há categorias cadastradas.'));
     $('resumo-busca').textContent = '';
   } else {
-    $('resumo-busca').textContent = `${sugestoes.length} categoria${sugestoes.length === 1 ? '' : 's'} encontrada${sugestoes.length === 1 ? '' : 's'}.`;
+    $('resumo-busca').textContent = termos.length
+      ? `${sugestoes.length} categoria${sugestoes.length === 1 ? '' : 's'} encontrada${sugestoes.length === 1 ? '' : 's'}.`
+      : '';
     sugestoes.forEach((r, i) => {
       const li = el('li'); li.id = `sug-${i}`; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
       const nome = el('b'); nome.append(destacar(r.c.nome, termos)); li.append(nome);
@@ -187,6 +194,7 @@ function mostrarSugestoes() {
 }
 
 $('busca-categoria').addEventListener('input', mostrarSugestoes);
+$('busca-categoria').addEventListener('focus', mostrarSugestoes);
 $('busca-categoria').addEventListener('blur', fecharSugestoes);
 $('busca-categoria').addEventListener('keydown', e => {
   if (e.key === 'ArrowDown' && sugestoes.length) { e.preventDefault(); marcarAtivo((ativo + 1) % sugestoes.length); }
@@ -268,7 +276,7 @@ function criarControle(f) {
   }
 
   else if (f.tipo === 'multi') {
-    const fs = el('fieldset'); fs.append(rotulo('legend'));
+    const fs = el('fieldset', 'grade'); fs.append(rotulo('legend'));
     if (f.ajuda) fs.append(el('div', 'ajuda', f.ajuda));
     const cbs = f.opcoes.map((o, i) => {
       const lab = el('label', 'opcao'); const cb = el('input'); cb.type = 'checkbox'; cb.value = o.valor; cb.id = `${inputId}-${i}`;
@@ -448,6 +456,15 @@ function abrirCategoria(c, hit) {
   $('cat-nome').textContent = c.nome;
   $('cat-desc').textContent = c.descricao || '';
   $('cat-desc').classList.toggle('hidden', !c.descricao);
+
+  /* Categoria "só orientação" (ex.: Acidente de Trânsito → transferir para o ramal):
+     mostra um card de aviso e, se não tiver nenhum campo, nem abre Opções/Texto gerado. */
+  $('aviso-orientacao').classList.toggle('hidden', !c.orientacao);
+  if (c.orientacao) $('aviso-orientacao').textContent = c.orientacao;
+  const semCampos = !c.campos.length;
+  $('card-campos').classList.toggle('hidden', semCampos);
+  $('card-saida').classList.toggle('hidden', semCampos);
+
   montarFormulario(c);
   if (hit && hit.campoId && hit.valor != null) {
     const ctrl = controles.find(x => x.f.id === hit.campoId);
@@ -455,7 +472,8 @@ function abrirCategoria(c, hit) {
   }
   $('tela-inicio').classList.add('hidden');
   $('tela-gerador').classList.remove('hidden');
-  atualizar();
+  if (semCampos) { $('saida').value = ''; $('status').textContent = ''; $('status').className = 'status'; }
+  else atualizar();
   window.scrollTo(0, 0);
   const prim = controles.find(x => x.visivel && x.focar); if (prim) prim.focar();
 }
