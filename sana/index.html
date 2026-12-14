@@ -9,7 +9,6 @@
     try { document.documentElement.setAttribute("data-theme", localStorage.getItem("copom_theme") || "light"); } catch (_) {}
   </script>
   <link rel="stylesheet" href="/shared/header.css">
-  <link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="/sana/style.css">
   <link rel="icon" type="image/png" href="/favicon.png">
@@ -331,7 +330,6 @@
   <div class="end"><button type="button" class="btn" onclick="fecharVinculos()">Cancelar</button><button type="button" class="btn pri" id="v-salvar" onclick="salvarVinculos()">Salvar vínculos</button></div>
 </div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script type="module">
   import { mountCophubHeader } from "/shared/header.js";
   mountCophubHeader({

@@ -157,6 +157,7 @@ async function carregarPapel(u) {
     const { data, error } = await sb.rpc('garantir_perfil', { p_nome: null });
     if (error) console.warn('[SANA] Falha ao carregar permissão (SQL aplicado? RLS?):', error.message);
     role = CARGOS.includes(norm(data)) ? norm(data) : 'atendente';
+    if (podeGerir()) carregarAssetsQuill(); // só quem edita paga o custo do editor — em paralelo, sem travar nada
     await carregarFichasPreenchidas();
   } else {
     FICHAS = [];
@@ -233,15 +234,19 @@ async function carregarAlinhamentosGerais() {
 
 async function carregarDados() {
   try {
+    // As 4 consultas são independentes entre si — dispara todas de uma vez (antes esperava as 3
+    // primeiras terminarem pra só então começar a de alinhamentos; isso custa uma ida-e-volta de
+    // rede a mais). As fichas NÃO entram aqui: carregarPapel() já carregou (ou vai recarregar a
+    // cada login/troca de conta) — chamar de novo aqui seria repetir a mesma consulta à toa.
     const [rn, ra, rt] = await Promise.all([
       sb.from('NATUREZAS').select('*').order('id', { ascending: true }),
       sb.from('ARTIGOS').select('*'),
-      sb.from('TOPICOS_COPOM').select('*').order('id', { ascending: true })
+      sb.from('TOPICOS_COPOM').select('*').order('id', { ascending: true }),
+      carregarAlinhamentosGerais()
     ]);
     if (rn.error) throw rn.error;
     if (ra.error) throw ra.error;
     N = rn.data || []; A = ra.data || []; T = rt.data || [];
-    await Promise.all([carregarAlinhamentosGerais(), user ? carregarFichasPreenchidas() : Promise.resolve()]);
     $('status').classList.add('hidden'); // só aparece quando há problema
     atualizarSidebar();
     uiPermissoes();
@@ -449,7 +454,25 @@ $('busca-data-ate').onchange = () => pesquisar($('busca').value);
 $('form-busca').onsubmit = e => { e.preventDefault(); pesquisar($('busca').value); };
 document.addEventListener('click', e => { if (!e.target.closest('.search')) fecharBusca(); });
 
-/* ===== EDITOR QUILL (CORREÇÃO DO PASTE DUPLICADO DE IMAGEM) ===== */
+/* ===== EDITOR QUILL (carregado só quando alguém vai editar — a maioria só lê) ===== */
+let capiQuillAssets = null;
+function carregarAssetsQuill() {
+  if (typeof Quill !== 'undefined') return Promise.resolve();
+  if (capiQuillAssets) return capiQuillAssets;
+  capiQuillAssets = new Promise((resolve) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css';
+    document.head.appendChild(link);
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js';
+    script.onload = resolve;
+    script.onerror = resolve; // mesmo falhando, não trava o resto do SANA
+    document.head.appendChild(script);
+  });
+  return capiQuillAssets;
+}
+
 function garantirQuillFormatos() {
   if (window.__quillOk) return;
   const P = Quill.import('parchment');
@@ -461,6 +484,7 @@ function garantirQuillFormatos() {
 }
 
 function criarInstanciaQuill(seletor, fxId, inputFileId, statusId, prefixoUpload, placeholder, fxAbaixo = false) {
+  if (typeof Quill === 'undefined') return null; // ainda baixando — quem chamou tenta de novo ao carregar
   garantirQuillFormatos();
   const container = document.querySelector(seletor);
   if (!container) return null;
@@ -752,6 +776,7 @@ function agMontarComposer() {
     </div>`;
 
   agQuill = criarInstanciaQuill('#ag-editor', 'ag-fxstrip', 'ag-arquivo-img', 'ag-upst', 'alinhamento', 'Escreva o alinhamento para toda a equipe...', true);
+  if (!agQuill) { carregarAssetsQuill().then(agMontarComposer); return; }
   if (agQuill && v.html && !conteudoVazio(v.html)) {
     agQuill.root.innerHTML = v.html;
     agQuill.update('silent');                /* processa o HTML sem disparar gravação de rascunho */
@@ -979,7 +1004,10 @@ function renderizarPainelEdicao(reg) {
     return;
   }
   box.classList.remove('hidden');
-  if (!quill) quill = criarInstanciaQuill('#editor', 'fxstrip', 'arquivo', 'upst', 'artigo', 'Escreva o manual, exemplos ou orientações...');
+  if (!quill) {
+    quill = criarInstanciaQuill('#editor', 'fxstrip', 'arquivo', 'upst', 'artigo', 'Escreva o manual, exemplos ou orientações...');
+    if (!quill) { carregarAssetsQuill().then(() => renderizarPainelEdicao(reg)); return; }
+  }
 
   /* Só carrega do banco quando o editor é aberto/trocado de item. Redesenhos (login, refresh de token,
      recarga de dados) NÃO sobrescrevem o que a pessoa já digitou. */
