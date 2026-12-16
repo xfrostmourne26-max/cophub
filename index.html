@@ -16,59 +16,90 @@
   <div id="app-header"></div>
 
   <main class="hub-home">
-    <!-- <section class="hub-hero">
-      <h2 id="hub-titulo">Bem Vindo(a) ao COPHUB</h2>
-      <p id="teams-msg">Escolha uma ferramenta.</p>
-    </section> -->
+    <section class="hub-module">
+      <h2 class="hub-module-title">Plataformas da Indra</h2>
+      <nav class="hub-links" aria-label="Plataformas da Indra">
+        <a class="hub-card" href="https://login.indraweb.net/logon/LogonPoint/tmindex.html" target="_blank" rel="noopener noreferrer">
+          <b>INDRANET</b>
+          <span>Site oficial da Indra.</span>
+        </a>
 
-    <!-- Deixar os links na vertical -->
-    <nav class="hub-links" aria-label="Ferramentas">
-      <a class="hub-card" href="/copycom/">
-        <b>COPYCOM</b>
-        <span>Gerador de textos de ocorrências. Busque por categoria ou por qualquer opção dentro delas.</span>
-      </a>
-      <a class="hub-card" href="https://copomplus.vercel.app/">
-        <b>COPOM+</b>
-        <span>Antigo Copomplus, logo sera desativado. SEM CHORO.</span>
-      </a>
+        <a class="hub-card" href="https://apps.indraweb.net/prelogon.jsp?app=RECNOADP" target="_blank" rel="noopener noreferrer">
+          <b>ADP</b>
+          <span>Link direto para o ADP (bater o ponto).</span>
+        </a>
 
-      <div class="hub-gap"></div>
+        <a class="hub-card" href="https://openuniversity.csod.com/LMS/catalog/Welcome.aspx?tab_page_id=-67&tab_id=-1" target="_blank" rel="noopener noreferrer">
+          <b>OPEN UNIVERSITY</b>
+          <span>Cursos da OPEN para os Operadores.</span>
+        </a>
 
-      <a class="hub-card" href="/sana/">
-        <b>SANA</b>
-        <span>Sistema de Auxílio e Nível de Atendimento: naturezas, alinhamentos gerais e monitoria de qualidade.</span>
-      </a>
+        <a class="hub-card" href="https://indra.udemy.com/organization/home/" target="_blank" rel="noopener noreferrer">
+          <b>UDEMY</b>
+          <span>Cursos da UDEMY para os Operadores.</span>
+        </a>
+      </nav>
+    </section>
 
-      <div class="hub-gap"></div>
+    <section class="hub-module">
+      <h2 class="hub-module-title">Plataformas do COPOM</h2>
+      <nav class="hub-links" aria-label="Plataformas do COPOM">
+        <a class="hub-card" href="https://copom.pm.pr.gov.br" target="_blank" rel="noopener noreferrer">
+          <b>COPOM.PM.PR.GOV.BR</b>
+          <span>Site Principal da PMPR (SADE/PABX).</span>
+        </a>
 
-      <a class="hub-card" href="https://analyst-relief-app.lovable.app">
-        <b>PAUSAS</b>
-        <span>Acompanhe suas pausas.</span>
-      </a>
-      <a class="hub-card" href="https://copom.pm.pr.gov.br">
-        <b>COPOM.PM.PR.GOV.BR</b>
-        <span>Site Principal da PMPR (SADE/PABX).</span>
-      </a>
-      <a class="hub-card" href="https://harpya.pm.pr.gov.br/syspm-web/public/home">
-        <b>SADE</b>
-        <span>Ferramenta de Registros de Ocorrências.</span>
-      </a>
-      <a class="hub-card">
-        <b>PABX</b>
-        <span>Ferramenta de Atendimento.</span>
-      </a>
-      <a class="hub-card">
-        <b>FÉRIAS</b>
-        <span>Em breve...</span>
-      </a>
+        <a class="hub-card" href="https://harpya.pm.pr.gov.br/syspm-web/public/home" target="_blank" rel="noopener noreferrer">
+          <b>SADE</b>
+          <span>Ferramenta de Registros de Ocorrências.</span>
+        </a>
 
-    </nav>
+        <a class="hub-card" aria-disabled="true">
+          <b>PABX</b>
+          <span>Ferramenta de Atendimento.</span>
+        </a>
+      </nav>
+    </section>
+
+    <section class="hub-module">
+      <h2 class="hub-module-title">Ferramentas de Atendimento</h2>
+      <nav class="hub-links" aria-label="Ferramentas de Atendimento">
+        <a class="hub-card" href="/copycom/">
+          <b>COPYCOM</b>
+          <span>Gerador de textos de ocorrências. Busque por categoria ou por qualquer opção dentro delas.</span>
+        </a>
+
+        <a class="hub-card" href="https://copomplus.vercel.app/" target="_blank" rel="noopener noreferrer">
+          <b>COPOM+</b>
+          <span>Antigo Copomplus, logo será desativado. SEM CHORO.</span>
+        </a>
+
+        <a class="hub-card" href="/sana/">
+          <b>SANA</b>
+          <span>Sistema de Auxílio e Nível de Atendimento: naturezas, alinhamentos gerais e monitoria de qualidade.</span>
+        </a>
+
+        <a class="hub-card" href="https://analyst-relief-app.lovable.app" target="_blank" rel="noopener noreferrer">
+          <b>PAUSAS</b>
+          <span>Acompanhe suas pausas.</span>
+        </a>
+
+        <a class="hub-card" aria-disabled="true">
+          <b>FÉRIAS</b>
+          <span>Em breve...</span>
+        </a>
+      </nav>
+    </section>
   </main>
 
   <script type="module">
     import { mountCophubHeader } from "/shared/header.js";
+    mountCophubHeader({ subtitle: "Central dos Atendentes Civis" });
 
-    mountCophubHeader({ subtitle: "Central dos Atendentes Cívis" });
+    document.querySelectorAll(".hub-card[href]").forEach((link) => {
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+    });
   </script>
 </body>
 </html>

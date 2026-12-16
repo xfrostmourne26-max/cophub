@@ -1,41 +1,24 @@
 import { mountCapiButton } from "./capi-install.js";
 
-const NAV = [
-  { href: "/copycom/", label: "COPYCOM" },
-  { href: "/sana/", label: "SANA" }
-];
-
 export function mountCophubHeader(options = {}) {
-  // center / tools / start: elementos da própria página que passam a morar no header único.
-  const {
-    subtitle = "Sistema de Auxílio a Ocorrências COPOM",
-    start, center, tools, sticky = false
-  } = options;
+  // start / center / tools: elementos da própria página que passam a morar no header único.
+  const { start, center, tools, sticky = false } = options;
 
   const container = document.getElementById("app-header");
   if (!container) return;
 
-  // Todos os links usam "/" inicial para funcionar de /, /copycom/ e /sana/
-  // Sem exigir login: o CopHub é de leitura livre — só o SANA pede conta para publicar/editar.
   container.innerHTML = `
     <header class="header-section${sticky ? " is-sticky" : ""}">
-      <div class="header-slot header-slot-start"></div>
-      <div class="header-logo">
-        <div style="display: flex; align-items: center; gap: 15px;">
-          <a href="/" style="text-decoration: none; color: inherit;">
-            <h1>COPHUB</h1>
-          </a>
-          <div class="logo-fundo">
+      <div class="header-left">
+        <div class="header-slot header-slot-start"></div>
+        <a href="/" class="header-brand" aria-label="COPHUB — Página inicial">
+          <span class="header-brand-title">COPHUB</span>
+          <span class="header-brand-divider" aria-hidden="true"></span>
+          <span class="logo-fundo">
             <img src="/graphics/logo-header.png" alt="Logo da Empresa" class="logo-cliente-header">
-          </div>
-        </div>
-        <p class="subtitulo">${subtitle}</p>
+          </span>
+        </a>
       </div>
-
-      
-      <nav class="header-nav" aria-label="Sistemas">
-        ${NAV.map((n) => `<a class="header-nav-link${location.pathname.startsWith(n.href) ? " is-active" : ""}" href="${n.href}">${n.label}</a>`).join("")}
-      </nav>
 
       <div class="header-slot header-slot-center"></div>
 
@@ -43,7 +26,7 @@ export function mountCophubHeader(options = {}) {
         <div class="header-slot header-slot-tools"></div>
         <button id="btnCapi" type="button" class="header-ext-btn" aria-label="Extensão Capi">Capi 🦫</button>
 
-        <button id="btnTema" class="theme-toggle" type="button" title="Modo Noturno" aria-label="Alternar tema claro ou escuro" aria-pressed="false">
+        <button id="btnTema" class="theme-toggle" type="button" title="Alternar tema" aria-label="Alternar tema claro ou escuro" aria-pressed="false">
           <span class="theme-toggle-track">
             <span class="theme-toggle-icon theme-toggle-icon--sun" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -72,11 +55,20 @@ export function mountCophubHeader(options = {}) {
 
   [["start", start], ["center", center], ["tools", tools]].forEach(([nome, el]) => {
     const slot = container.querySelector(`.header-slot-${nome}`);
-    if (el) slot.appendChild(el); else slot.remove(); // mover preserva os eventos já ligados
+    if (el) slot.appendChild(el);
+    else slot.remove();
   });
+
   const header = container.firstElementChild;
-  new ResizeObserver(() => document.documentElement.style.setProperty("--header-h", `${header.offsetHeight}px`)).observe(header);
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty("--header-h", `${header.offsetHeight}px`);
+  }).observe(header);
+
   if (sticky) container.style.display = "contents";
+
+  const onScroll = () => header.classList.toggle("is-scrolled", window.scrollY > 4);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
 
   initSharedTheme();
   mountCapiButton(document.getElementById("btnCapi"));
@@ -84,16 +76,29 @@ export function mountCophubHeader(options = {}) {
 
 function initSharedTheme() {
   const btnTema = document.getElementById("btnTema");
-  const savedTheme = localStorage.getItem("copom_theme") || "light";
 
-  document.documentElement.setAttribute("data-theme", savedTheme);
-  if (btnTema) btnTema.setAttribute("aria-pressed", String(savedTheme === "dark"));
+  const applyTheme = (theme) => {
+    const isDark = theme === "dark";
+    document.documentElement.setAttribute("data-theme", theme);
+    if (btnTema) {
+      btnTema.setAttribute("aria-pressed", String(isDark));
+      btnTema.title = isDark ? "Mudar para modo claro" : "Mudar para modo escuro";
+    }
+  };
+
+  applyTheme(localStorage.getItem("copom_theme") || "light");
 
   btnTema?.addEventListener("click", () => {
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
     const next = isDark ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
     localStorage.setItem("copom_theme", next);
-    btnTema.setAttribute("aria-pressed", String(next === "dark"));
+    applyTheme(next);
+  });
+
+  // Sincroniza o tema automaticamente entre abas do COPHUB
+  window.addEventListener("storage", (e) => {
+    if (e.key === "copom_theme" && e.newValue) {
+      applyTheme(e.newValue);
+    }
   });
 }

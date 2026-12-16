@@ -262,6 +262,7 @@ h2.sec{font:400 19px "Inter",system-ui,sans-serif;border-bottom:1px solid var(--
 .ag-fxstrip{border-radius:0 0 6px 6px;border-top:0}
 
 .ag-feed{display:grid;gap:14px}
+.ag-paginacao{display:flex;align-items:center;justify-content:center;gap:14px;padding:16px 0;font-size:13px}
 .ag-post{border:1px solid var(--line);background:var(--paper);border-radius:8px;overflow:hidden}
 .ag-post.pinned{border-left:4px solid var(--accent)}
 .ag-post-main{padding:14px 18px 12px}

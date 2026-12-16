@@ -34,7 +34,8 @@ function atualizarHash(h) {
 }
 let modoEdicaoAberto = false, editorKey = null;
 let formIniciado = false, fichaAtivaId = null, respostasRascunho = {};
-let agEditandoId = null, agFiltroTexto = '', agFiltroDe = '', agFiltroAte = '';
+let agEditandoId = null, agFiltroTexto = '', agFiltroDe = '', agFiltroAte = '', agPagina = 1;
+const AG_POR_PAGINA = 10; // muitos posts de uma vez deixava o feed (e a busca) lentos
 let rascunhoForm = {
   subtitulo: 'Monitoria de Qualidade Operacional • Atendimento 190',
   notaCorte: 85,
@@ -644,12 +645,17 @@ function agGarantirCasca() {
       <label>Até: <input type="date" id="ag-filtro-ate" value="${agFiltroAte}"></label>
       <button type="button" class="btn btn-xs" id="ag-filtro-limpar">Limpar</button>
     </div>
-    <div class="ag-feed" id="ag-feed"></div>`;
-  $('ag-filtro-texto').oninput = e => { agFiltroTexto = e.target.value; agRenderFeed(); };
-  $('ag-filtro-de').onchange = e => { agFiltroDe = e.target.value; agRenderFeed(); };
-  $('ag-filtro-ate').onchange = e => { agFiltroAte = e.target.value; agRenderFeed(); };
+    <div class="ag-feed" id="ag-feed"></div>
+    <div class="ag-paginacao" id="ag-paginacao" hidden></div>`;
+  let agDebounce;
+  $('ag-filtro-texto').oninput = e => {
+    agFiltroTexto = e.target.value; agPagina = 1;
+    clearTimeout(agDebounce); agDebounce = setTimeout(agRenderFeed, 220); // evita refazer o filtro a cada letra digitada
+  };
+  $('ag-filtro-de').onchange = e => { agFiltroDe = e.target.value; agPagina = 1; agRenderFeed(); };
+  $('ag-filtro-ate').onchange = e => { agFiltroAte = e.target.value; agPagina = 1; agRenderFeed(); };
   $('ag-filtro-limpar').onclick = () => {
-    agFiltroTexto = ''; agFiltroDe = ''; agFiltroAte = '';
+    agFiltroTexto = ''; agFiltroDe = ''; agFiltroAte = ''; agPagina = 1;
     $('ag-filtro-texto').value = ''; $('ag-filtro-de').value = ''; $('ag-filtro-ate').value = '';
     agRenderFeed();
   };
@@ -901,11 +907,17 @@ function agRenderFeed() {
   });
   $('ag-qtd').textContent = `(${lista.length})`;
 
+  // Só desenha 10 por vez — renderizar tudo de uma vez (corpo rico + imagens de cada post)
+  // é o que deixava o feed e a própria busca lentos com muitos alinhamentos.
+  const totalPaginas = Math.max(1, Math.ceil(lista.length / AG_POR_PAGINA));
+  agPagina = Math.min(Math.max(1, agPagina), totalPaginas);
+  const pagina = lista.slice((agPagina - 1) * AG_POR_PAGINA, agPagina * AG_POR_PAGINA);
+
   /* Guarda comentários que a pessoa está digitando para não perdê-los ao redesenhar */
   const respostas = {};
   feed.querySelectorAll('.ag-reply-input').forEach(i => { if (i.value) respostas[i.id] = i.value; });
 
-  feed.innerHTML = lista.length ? lista.map(ag => {
+  feed.innerHTML = pagina.length ? pagina.map(ag => {
     const id = escapeHtml(String(ag.id));
     return `
     <article class="ag-post ${ag.fixado ? 'pinned' : ''}" id="ag-post-${id}">
@@ -942,6 +954,20 @@ function agRenderFeed() {
 
   Object.entries(respostas).forEach(([rid, val]) => { const el = $(rid); if (el) el.value = val; });
   feed.querySelectorAll('.ag-post-body img').forEach(img => img.onclick = () => abrirLightboxAg(img.src));
+
+  const pagEl = $('ag-paginacao');
+  if (totalPaginas <= 1) { pagEl.hidden = true; pagEl.innerHTML = ''; return; }
+  pagEl.hidden = false;
+  pagEl.innerHTML = `
+    <button type="button" class="btn btn-xs" ${agPagina <= 1 ? 'disabled' : ''} onclick="agIrPagina(${agPagina - 1})"><i class="fa-solid fa-chevron-left"></i> Anterior</button>
+    <span class="muted">Página ${agPagina} de ${totalPaginas}</span>
+    <button type="button" class="btn btn-xs" ${agPagina >= totalPaginas ? 'disabled' : ''} onclick="agIrPagina(${agPagina + 1})">Próxima <i class="fa-solid fa-chevron-right"></i></button>`;
+}
+
+function agIrPagina(n) {
+  agPagina = n;
+  agRenderFeed();
+  $('ag-feed')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /* Atualiza topo, feed e (só se necessário) o editor. Nunca recria um editor que já está aberto. */
