@@ -26,6 +26,15 @@ function el(tag, cls, texto) {
 }
 
 /* ===================== 1. CARREGAR E VALIDAR categorias.js ===================== */
+/* "natureza" / "naturezas": texto, { nome, codigo } ou lista deles  ->  [{ nome, codigo }] */
+function natNorm(x) {
+  if (!x || typeof x !== 'object') return [];
+  const bruto = [].concat(x.naturezas ?? [], x.natureza ?? []);
+  return bruto.filter(Boolean)
+    .map(n => (typeof n === 'object') ? { nome: String(n.nome ?? ''), codigo: n.codigo ? String(n.codigo) : '' } : { nome: String(n), codigo: '' })
+    .filter(n => n.nome);
+}
+
 function opcaoNorm(o) {
   if (typeof o === 'object' && o) {
     return {
@@ -34,10 +43,11 @@ function opcaoNorm(o) {
       aviso: o.aviso ? String(o.aviso) : '',               /* mostra o aviso e CONTINUA gerando o texto */
       orientacao: o.orientacao ? String(o.orientacao) : '', /* mostra o aviso e NÃO gera ocorrência */
       bloqueia: o.bloqueia === true,
+      naturezas: natNorm(o),
       pontoAntes: typeof o.pontoAntes === 'boolean' ? o.pontoAntes : undefined
     };
   }
-  return { valor: String(o), rotulo: String(o), texto: undefined, palavrasChave: [], aviso: '', orientacao: '', bloqueia: false, pontoAntes: undefined };
+  return { valor: String(o), rotulo: String(o), texto: undefined, palavrasChave: [], aviso: '', orientacao: '', bloqueia: false, naturezas: [], pontoAntes: undefined };
 }
 
 /* Índice de tudo o que existe DENTRO de uma categoria: opções (lista/radio/multi) e rótulos/dicas dos campos. */
@@ -48,7 +58,7 @@ function indexarItens(c) {
     if (COM_OPCOES.includes(f.tipo)) {
       f.opcoes.forEach(o => {
         const op = opcaoNorm(o);
-        itens.push({ ...base, valor: op.valor, rotulo: op.rotulo, campo: false, _n: norm([op.rotulo, op.valor, op.texto, op.palavrasChave.join(' ')].join(' ')), _nr: norm(op.rotulo) });
+        itens.push({ ...base, valor: op.valor, rotulo: op.rotulo, campo: false, _n: norm([op.rotulo, op.valor, op.texto, op.palavrasChave.join(' '), op.naturezas.map(n => n.nome).join(' ')].join(' ')), _nr: norm(op.rotulo) });
       });
     } else {
       itens.push({ ...base, valor: null, rotulo: f.rotulo || f.id, campo: true, _n: norm([f.rotulo, f.ajuda, f.placeholder, f.grupo].join(' ')), _nr: norm(f.rotulo) });
@@ -76,6 +86,11 @@ function carregarCategorias() {
         else fids.add(f.id);
         if (!f || !TIPOS.includes(f.tipo)) probs.push(`${r}: tipo "${f && f.tipo}" inválido`);
         else if (COM_OPCOES.includes(f.tipo) && !(Array.isArray(f.opcoes) && f.opcoes.length)) probs.push(`${r}: faltam "opcoes"`);
+        else if (COM_OPCOES.includes(f.tipo)) {
+          const vs = f.opcoes.map(o => opcaoNorm(o).valor);
+          const dup = vs.find((v, k) => vs.indexOf(v) !== k);
+          if (dup) probs.push(`${r}: opção repetida "${dup}"`);
+        }
         if (f && f.mostrarSe && !c.campos.some(x => x.id === f.mostrarSe.campo)) probs.push(`${r}: mostrarSe aponta para campo inexistente`);
       });
     }
@@ -83,7 +98,8 @@ function carregarCategorias() {
     ids.add(c.id);
     CATS.push({
       ...c,
-      campos: c.campos.map(f => ({ ...f, opcoes: COM_OPCOES.includes(f.tipo) ? f.opcoes.map(opcaoNorm) : undefined })),
+      naturezas: natNorm(c),
+      campos: c.campos.map(f => ({ ...f, naturezas: natNorm(f), opcoes: COM_OPCOES.includes(f.tipo) ? f.opcoes.map(opcaoNorm) : undefined })),
       _nome: norm(c.nome),
       _chaves: (c.palavrasChave || []).map(norm),
       _busca: norm([c.nome, c.descricao, ...(c.palavrasChave || [])].join(' ')),
@@ -91,6 +107,41 @@ function carregarCategorias() {
     });
   });
   ERROS.forEach(e => console.warn('[copycom]', e));
+}
+
+/* ===================== 1b. GRADE DE CATEGORIAS (tela inicial) ===================== */
+/* Ícone: use  icone: 'fa-hand-fist'  na categoria; sem isso, procura uma palavra no "id". */
+const ICONES = [['acidente', 'fa-car-burst'], ['sossego', 'fa-volume-high'], ['lesao', 'fa-hand-fist'], ['ameaca', 'fa-triangle-exclamation'],
+  ['vias-de-fato', 'fa-hand'], ['desaparec', 'fa-person-circle-question'], ['apoio', 'fa-handshake-angle'], ['animal-solto', 'fa-horse'],
+  ['maus-tratos', 'fa-paw'], ['furto', 'fa-mask'], ['obsceno', 'fa-eye-slash'], ['abandono', 'fa-baby'], ['disparo', 'fa-gun'],
+  ['suspeit', 'fa-user-secret'], ['droga', 'fa-pills']];
+
+function iconeDe(c) {
+  if (c.icone && /^fa-[a-z0-9-]+$/.test(c.icone)) return c.icone;
+  const hit = ICONES.find(([k]) => c.id.includes(k));
+  return hit ? hit[1] : (c.campos.length ? 'fa-file-pen' : 'fa-circle-info');
+}
+
+const matiz = i => (i * 47) % 360;   /* cada categoria ganha uma cor própria, só para facilitar a leitura */
+
+function renderGradeCategorias() {
+  const box = $('grade-categorias'); box.replaceChildren();
+  CATS.forEach((c, i) => {
+    const b = el('button', 'cat-card'); b.type = 'button'; b.dataset.id = c.id;
+    b.style.setProperty('--h', matiz(i)); b.style.setProperty('--i', i);
+    const ic = el('span', 'cat-icone'); ic.append(el('i', 'fa-solid ' + iconeDe(c)));
+    const tx = el('span', 'cat-texto'); tx.append(el('b', '', c.nome));
+    if (c.descricao) tx.append(el('small', '', c.descricao));
+    b.append(ic, tx, el('span', 'cat-meta', c.campos.length ? `${c.campos.length} campos` : 'Só orientação'));
+    b.addEventListener('click', () => abrirCategoria(c));
+    box.append(b);
+  });
+  $('secao-categorias').classList.toggle('hidden', !CATS.length);
+}
+
+/* Enquanto digita, as categorias que não casam ficam apagadas na grade. */
+function filtrarGrade(ids) {
+  document.querySelectorAll('.cat-card').forEach(b => b.classList.toggle('apagado', !!ids && !ids.has(b.dataset.id)));
 }
 
 /* ===================== 2. BUSCA / SUGESTÕES ===================== */
@@ -169,6 +220,7 @@ function mostrarSugestoes() {
   const ul = $('sugestoes');
   const termos = norm(q).split(/\s+/).filter(Boolean);
   sugestoes = termos.length ? buscar(q) : listaPadrao();
+  filtrarGrade(termos.length ? new Set(sugestoes.map(r => r.c.id)) : null);
   ul.replaceChildren();
   if (!sugestoes.length) {
     ul.append(el('li', 'vazio', CATS.length ? 'Nada encontrado em nenhuma categoria nem nas opções delas.' : 'Ainda não há categorias cadastradas.'));
@@ -413,7 +465,12 @@ function pecaDoCampo(c, ctx) {
       tpl = (Number(v) === 0 && f.textoZero !== undefined) ? f.textoZero : (f.texto ?? '{valor}'); break;
     case 'lista': case 'radio': {
       const o = f.opcoes.find(x => x.valor === v); if (!o) return '';
-      tpl = o.texto ?? f.texto ?? '{valor}'; break;
+      /* Se o campo tem "texto" com {valor}, o texto da opção entra no lugar de {valor}.
+         Sem isso, o texto da opção vale sozinho (comportamento antigo). */
+      if (o.texto !== undefined && f.texto !== undefined && /\{valor[|}]/.test(f.texto)) {
+        local.txt = higiene(aplicarModelo(o.texto, ctx, local)); tpl = f.texto;
+      } else tpl = o.texto ?? f.texto ?? '{valor}';
+      break;
     }
     case 'multi': {
       const sel = f.opcoes.filter(o => v.includes(o.valor)); if (!sel.length) return '';
@@ -508,6 +565,52 @@ function mostrarAvisosOpcoes(alertas) {
   });
 }
 
+/* Naturezas vinculadas: da categoria, dos campos preenchidos e das opções marcadas (sem repetir). */
+function coletarNaturezas() {
+  const mapa = new Map();
+  const add = (n, origem) => {
+    const k = norm(n.nome);
+    const e = mapa.get(k) || { nome: n.nome, codigo: n.codigo, origens: [] };
+    if (origem && !e.origens.includes(origem)) e.origens.push(origem);
+    mapa.set(k, e);
+  };
+  catAtual.naturezas.forEach(n => add(n, ''));
+  controles.forEach(c => {
+    if (!c.visivel) return;
+    const f = c.f, v = c.get();
+    if (temValor(v)) f.naturezas.forEach(n => add(n, ''));
+    if (COM_OPCOES.includes(f.tipo)) {
+      f.opcoes.forEach(o => { if (Array.isArray(v) ? v.includes(o.valor) : v === o.valor) o.naturezas.forEach(n => add(n, o.rotulo)); });
+    }
+  });
+  return [...mapa.values()];
+}
+
+async function copiarTexto(t, msg) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (_) {
+    const s = el('textarea'); s.value = t; s.style.cssText = 'position:fixed;opacity:0'; document.body.append(s); s.select();
+    try { if (!document.execCommand('copy')) throw 0; } catch (__) { s.remove(); aviso('Não foi possível copiar.'); return; }
+    s.remove();
+  }
+  aviso(msg);
+}
+
+function mostrarNaturezas(lista) {
+  const ul = $('naturezas-lista'); ul.replaceChildren();
+  $('naturezas').classList.toggle('hidden', !lista.length);
+  lista.forEach(n => {
+    const li = el('li');
+    const b = el('button', 'nat'); b.type = 'button'; b.title = 'Clique para copiar a natureza';
+    b.append(el('span', 'nat-nome', n.nome));
+    if (n.codigo) b.append(el('span', 'nat-cod', n.codigo));
+    b.addEventListener('click', () => copiarTexto(n.codigo ? `${n.codigo} - ${n.nome}` : n.nome, 'Natureza copiada!'));
+    li.append(b);
+    if (n.origens.length) li.append(el('span', 'nat-via', 'via ' + n.origens.join(', ')));
+    ul.append(li);
+  });
+}
+
 const PLACEHOLDER_SAIDA = $('saida').placeholder;
 
 function atualizar() {
@@ -525,6 +628,18 @@ function atualizar() {
   const st = $('status');
   st.className = 'status' + (bloqueado || pend.length ? ' pend' : (texto ? ' ok' : ''));
   st.textContent = bloqueado ? 'Sem ocorrência: siga a orientação acima.' : (pend.length ? `Faltam: ${pend.join(', ')}` : (texto ? `Texto pronto · ${texto.length} caracteres` : ''));
+  mostrarNaturezas(bloqueado || !texto ? [] : coletarNaturezas());
+  controles.forEach(c => {   /* feedback visual por campo: verde = preenchido, âmbar = obrigatório faltando */
+    const cheio = temValor(c.get());
+    c.wrap.classList.toggle('preenchido', cheio);
+    c.wrap.classList.toggle('pendente', !!c.f.obrigatorio && !cheio);
+  });
+  const obrig = controles.filter(c => c.visivel && c.f.obrigatorio);
+  const feitos = obrig.filter(c => temValor(c.get())).length;
+  const pct = bloqueado ? 0 : (obrig.length ? Math.round(feitos / obrig.length * 100) : (texto ? 100 : 0));
+  $('progresso-barra').style.width = pct + '%';
+  $('progresso').classList.toggle('completo', !bloqueado && !!texto && pct === 100);
+  $('progresso-txt').textContent = bloqueado ? '' : (obrig.length ? `${feitos}/${obrig.length} obrigatórios` : '');
   $('btn-copiar').disabled = !texto;
   document.dispatchEvent(new CustomEvent('copycom:change', { detail: { categoria: catAtual.id, texto } }));
 }
@@ -533,6 +648,9 @@ function atualizar() {
 function abrirCategoria(c, hit) {
   fecharSugestoes();
   catAtual = c;
+  const pagina = document.querySelector('main');
+  pagina.dataset.tela = 'gerador';
+  pagina.style.setProperty('--h', matiz(CATS.indexOf(c)));
   $('cat-nome').textContent = c.nome;
   $('cat-desc').textContent = c.descricao || '';
   $('cat-desc').classList.toggle('hidden', !c.descricao);
@@ -540,6 +658,7 @@ function abrirCategoria(c, hit) {
   /* Categoria "só orientação" (ex.: Acidente de Trânsito → transferir para o ramal):
      mostra um card de aviso e, se não tiver nenhum campo, nem abre Opções/Texto gerado. */
   $('aviso-opcoes').replaceChildren();
+  mostrarNaturezas([]);
   $('saida').readOnly = false;
   $('aviso-orientacao').classList.toggle('hidden', !c.orientacao);
   if (c.orientacao) $('aviso-orientacao').textContent = c.orientacao;
@@ -562,8 +681,11 @@ function abrirCategoria(c, hit) {
 
 function limparTudo() {
   catAtual = null; controles = []; ordenados = [];
+  document.querySelector('main').dataset.tela = 'inicio';
+  filtrarGrade(null);
   $('campos').replaceChildren();
   $('aviso-opcoes').replaceChildren();
+  mostrarNaturezas([]);
   $('saida').value = '';
   $('saida').readOnly = false;
   $('busca-categoria').value = '';
@@ -596,10 +718,37 @@ async function copiar() {
     try { if (!document.execCommand('copy')) throw 0; } catch (__) { aviso('Não foi possível copiar. Selecione o texto e use Ctrl+C.'); return false; }
   }
   aviso('Texto copiado!');
+  const bc = $('btn-copiar'); bc.classList.add('copiado'); setTimeout(() => bc.classList.remove('copiado'), 1600);
   return true;
 }
 
 $('btn-limpar').addEventListener('click', limparTudo);
+$('btn-voltar').addEventListener('click', limparTudo);
+
+/* Tamanho do texto (A− / A+): é a única coisa que fica salva no navegador. */
+let escala = 1;
+function aplicarEscala(n) {
+  escala = Math.min(1.4, Math.max(0.9, Math.round(n * 100) / 100));
+  document.documentElement.style.setProperty('--fs', escala);
+  try { localStorage.setItem('copycom_fs', String(escala)); } catch (_) {}
+}
+try { const salvo = parseFloat(localStorage.getItem('copycom_fs')); if (salvo) aplicarEscala(salvo); } catch (_) {}
+$('btn-fonte-menos').addEventListener('click', () => aplicarEscala(escala - 0.05));
+$('btn-fonte-mais').addEventListener('click', () => aplicarEscala(escala + 0.05));
+
+/* O card do texto gerado "gruda" logo abaixo do header compartilhado, seja qual for a altura dele. */
+const hdr = $('app-header');
+if (hdr && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--hdr', hdr.offsetHeight + 'px')).observe(hdr);
+
+/* Atalhos:  /  vai para a busca  ·  Ctrl+Enter copia o texto */
+document.addEventListener('keydown', e => {
+  const t = e.target, digitando = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable;
+  if (e.key === '/' && !digitando && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault(); const b = $('busca-categoria'); b.focus(); b.select();
+  } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && catAtual && !$('btn-copiar').disabled) {
+    e.preventDefault(); copiar();
+  }
+});
 $('btn-limpar-campos').addEventListener('click', limparCampos);
 $('btn-copiar').addEventListener('click', copiar);
 $('saida').addEventListener('input', () => { $('btn-copiar').disabled = !$('saida').value; });
@@ -629,6 +778,7 @@ const API = {
       pendentes: catAtual ? pendentes() : [],
       avisos: catAtual ? opcoesComAviso() : [],
       semOcorrencia: catAtual ? opcoesComAviso().some(x => x.bloqueia) : false,
+      naturezas: catAtual && !opcoesComAviso().some(x => x.bloqueia) ? coletarNaturezas().map(n => ({ nome: n.nome, codigo: n.codigo, origens: n.origens })) : [],
       texto: $('saida').value
     };
   },
@@ -690,6 +840,7 @@ window.addEventListener('message', async e => {
 
 /* ===================== INÍCIO ===================== */
 carregarCategorias();
+renderGradeCategorias();
 $('contagem').textContent = CATS.length
   ? `${CATS.length} categoria${CATS.length === 1 ? '' : 's'} cadastrada${CATS.length === 1 ? '' : 's'}.`
   : 'Ainda não há categorias cadastradas. Adicione em categorias.js (veja o README).';

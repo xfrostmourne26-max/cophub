@@ -12,6 +12,8 @@
      palavrasChave  (opcional) outras palavras que levam a esta categoria
      campos         lista de campos (veja abaixo)
      ordem          (opcional) ids dos campos na ordem em que o texto sai.
+     icone          (opcional) ícone do cartão na tela inicial, nome do Font Awesome 6 (ex.: 'fa-hand-fist').
+                    Sem isso, o ícone é escolhido pelas palavras do "id" da categoria.
                     Campos que ficarem de fora vão depois, na ordem de "prioridade"
      separador      (opcional) o que fica entre os trechos. Padrão ' ' (espaço).
                     Use '\n' para um trecho por linha
@@ -60,9 +62,21 @@
      {valor}                 o que a pessoa preencheu/escolheu neste campo
      {outro_id}              o valor de outro campo
      {valor|singular|plural} escolhe pela quantidade: '{valor} {valor|pessoa|pessoas}'
-     Campo vazio ou escondido não gera nada. Em 'lista'/'radio' o texto da opção
-     tem prioridade sobre o "texto" do campo. Em 'multi' os trechos das opções
+     Campo vazio ou escondido não gera nada. Em 'lista'/'radio': se o campo
+     tem "texto" com {valor}, o texto da opção entra no lugar de {valor}
+     (ex.: campo 'POR PARTE DE {valor}' + opção 'SEU MARIDO'); se o campo não tem
+     "texto", o texto da opção vale sozinho. Em 'multi' os trechos das opções
      marcadas são unidos assim: "a, b e c" e entram em {valor}.
+
+   NATUREZAS VINCULADAS
+     natureza / naturezas   (opcional) em uma OPÇÃO, em um CAMPO ou na CATEGORIA.
+                            Texto, { nome, codigo } ou lista deles.
+                            Ex.: op('BRIGAS', { natureza: [NAT.sossego, NAT.viasFato] })
+     As naturezas da categoria, dos campos preenchidos e das opções marcadas aparecem
+     abaixo do texto gerado (sem repetir; mostra "via OPÇÃO"). Clique para copiar.
+     Não aparecem quando a opção marcada é "orientacao" (sem ocorrência).
+     Os nomes ficam centralizados no quadro NAT, no começo de categorias.js.
+     A busca também encontra categorias pelas naturezas das opções.
 
    TEXTO GERADO (automático, não precisa configurar)
      - sai TODO EM CAIXA ALTA;
@@ -70,47 +84,3 @@
      - ponto entre números vira vírgula (2.5 -> 2,5) e milhar some (1.000 -> 1000).
    ========================================================================== */
 
-{
-    id: 'exemplo-acidente',
-    nome: 'Exemplo — Acidente de trânsito',
-    descricao: 'Categoria de demonstração com todos os tipos de campo.',
-    palavrasChave: ['acidente', 'colisão', 'batida', 'trânsito', 'atropelamento', 'capotamento'],
-    separador: ' ',
-    campos: [
-      {
-        id: 'tipo', tipo: 'lista', rotulo: 'Tipo do acidente', obrigatorio: true, grupo: 'Fato',
-        opcoes: [
-          { valor: 'colisao',      rotulo: 'Colisão entre veículos', texto: 'Solicitante informa colisão entre veículos.' },
-          { valor: 'atropelamento', rotulo: 'Atropelamento',         texto: 'Solicitante informa atropelamento.' },
-          { valor: 'capotamento',  rotulo: 'Capotamento',            texto: 'Solicitante informa capotamento de veículo.' },
-          { valor: 'queda-moto',   rotulo: 'Queda de motocicleta',   texto: 'Solicitante informa queda de motocicleta.' }
-        ]
-      },
-      { id: 'local', tipo: 'texto', rotulo: 'Local / referência', obrigatorio: true, placeholder: 'Ex.: Av. Sete de Setembro com Rua XV', texto: 'Local: {valor}.' },
-      {
-        id: 'veiculos', tipo: 'multi', rotulo: 'Veículos envolvidos',
-        opcoes: ['Carro', 'Moto', 'Caminhão', 'Ônibus', 'Bicicleta'],
-        texto: 'Veículos envolvidos: {valor}.'
-      },
-
-      { id: 'vitimas', tipo: 'numero', rotulo: 'Pessoas feridas', min: 0, max: 99, grupo: 'Vítimas',
-        texto: 'Há {valor} {valor|pessoa ferida|pessoas feridas} no local.',
-        textoZero: 'Sem feridos informados.' },
-      {
-        id: 'gravidade', tipo: 'radio', rotulo: 'Estado das vítimas', mostrarSe: { campo: 'vitimas', maiorQue: 0 },
-        opcoes: [
-          { valor: 'leve',  rotulo: 'Ferimentos leves',  texto: 'Vítimas conscientes, com ferimentos leves.' },
-          { valor: 'grave', rotulo: 'Ferimentos graves', texto: 'Vítimas com ferimentos graves.' },
-          { valor: 'inconsciente', rotulo: 'Inconsciente', texto: 'Vítima inconsciente.' }
-        ]
-      },
-      { id: 'samu', tipo: 'checkbox', rotulo: 'SAMU / Bombeiros acionados', mostrarSe: { campo: 'vitimas', maiorQue: 0 },
-        texto: 'Apoio médico acionado.', textoNao: 'Apoio médico ainda não acionado.' },
-
-      { id: 'interditada', tipo: 'checkbox', rotulo: 'Via interditada', grupo: 'Situação', texto: 'Via interditada.' },
-      { id: 'hora', tipo: 'hora', rotulo: 'Horário do fato', texto: 'Fato ocorrido por volta das {valor}.' },
-      { id: 'obs', tipo: 'area', rotulo: 'Observações', texto: 'Obs.: {valor}' }
-    ],
-    /* Ordem do texto: o que não estiver aqui vai depois, por prioridade */
-    ordem: ['tipo', 'local', 'veiculos', 'vitimas', 'gravidade', 'samu', 'interditada', 'hora', 'obs']
-  },

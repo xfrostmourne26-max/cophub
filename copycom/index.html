@@ -21,55 +21,81 @@
 <!-- Header compartilhado do projeto (logo, tema, login Teams) -->
 <div id="app-header"></div>
 
-<main>
-  <!-- Barra da página (o header do topo é só o compartilhado) -->
+<main data-tela="inicio">
+  <!-- Barra da página: marca + busca + ações. Na tela inicial a busca vira o "herói" da página. -->
   <div class="page-bar">
-    <span class="page-bar-nome">COPYCOM · Gerador de textos de ocorrências</span>
+    <div class="marca">
+      <span class="marca-icone"><i class="fa-solid fa-comment-dots"></i></span>
+      <div><strong>COPYCOM</strong><small>Gerador de textos de ocorrências</small></div>
+    </div>
+    <h1 class="hero-titulo">O que está acontecendo?</h1>
     <div class="combo combo-topo">
-      <p class="muted" id="contagem"></p>
+      <i class="fa-solid fa-magnifying-glass icone-busca" aria-hidden="true"></i>
       <input type="text" id="busca-categoria" data-capi="categoria-input" placeholder="Digite uma categoria, palavra ou opção..."
              autocomplete="off" autocapitalize="off" spellcheck="false"
              role="combobox" aria-expanded="false" aria-controls="sugestoes" aria-autocomplete="list" aria-label="Categoria">
-             <p class="muted" id="contagem"></p>
+      <kbd class="atalho" aria-hidden="true">/</kbd>
       <ul id="sugestoes" role="listbox" class="hidden"></ul>
     </div>
-    <button type="button" class="btn" id="btn-limpar" data-capi="btn-limpar" title="Apaga tudo e volta ao início">
-      <i class="fa-solid fa-eraser"></i> Limpar
-    </button>
+    <div class="barra-acoes">
+      <div class="zoom" role="group" aria-label="Tamanho do texto">
+        <button type="button" id="btn-fonte-menos" title="Diminuir o texto" aria-label="Diminuir o texto">A&minus;</button>
+        <button type="button" id="btn-fonte-mais" title="Aumentar o texto" aria-label="Aumentar o texto">A+</button>
+      </div>
+      <button type="button" class="btn" id="btn-limpar" data-capi="btn-limpar" title="Apaga tudo e volta ao início">
+        <i class="fa-solid fa-eraser"></i> Limpar
+      </button>
+    </div>
   </div>
 
   <!-- TELA INICIAL -->
   <section id="tela-inicio">
-    <!-- <h1 class="title">Qual é a situação?</h1> -->
-    <p class="lead"><b>NA BARRA DE PESQUISA</b>: Digite situações, palavras-chaves, naturezas, opções, etc <b>(Roubo, Agressão, Arma, Fogo, Incendio)</b>.</p>
-    <p class="muted" id="resumo-busca" aria-live="polite"></p>
-    
+    <p class="lead"><b>NA BARRA DE PESQUISA</b>: Digite situações, palavras-chaves, naturezas, opções, etc <b>(Roubo, Agressão, Arma, Fogo, Incendio)</b>. Ou escolha uma categoria abaixo.</p>
+    <p class="muted centro" id="contagem"></p>
+    <p class="muted centro" id="resumo-busca" aria-live="polite"></p>
+
     <div id="avisos" class="avisos hidden" role="alert"></div>
+
+    <h2 class="secao-titulo" id="secao-categorias"><i class="fa-solid fa-layer-group"></i> Categorias</h2>
+    <div id="grade-categorias" class="grade-categorias"></div>
   </section>
 
   <!-- TELA DO GERADOR -->
   <section id="tela-gerador" class="hidden">
-    <p class="eyebrow">Categoria</p>
-    <h1 class="title" id="cat-nome"></h1>
-    <p class="lead" id="cat-desc"></p>
+    <div class="cat-cabecalho">
+      <div>
+        <p class="eyebrow">Categoria</p>
+        <h1 class="title" id="cat-nome"></h1>
+        <p class="lead" id="cat-desc"></p>
+      </div>
+      <button type="button" class="btn" id="btn-voltar" title="Voltar para as categorias"><i class="fa-solid fa-arrow-left"></i> Categorias</button>
+    </div>
     <div id="aviso-orientacao" class="card aviso-card hidden"></div>
     <div id="aviso-opcoes" class="avisos-opcoes" role="alert" aria-live="polite"></div>
 
     <div class="gerador">
       <div class="card" id="card-campos">
         <h2><i class="fa-solid fa-list-check"></i> Opções</h2>
-        <div id="campos" style="display:grid;gap:12px"></div>
+        <div id="campos"></div>
       </div>
 
       <div class="card saida-card" id="card-saida">
-        <h2><i class="fa-solid fa-file-lines"></i> Texto gerado</h2>
+        <div class="saida-topo">
+          <h2><i class="fa-solid fa-file-lines"></i> Texto gerado</h2>
+          <span class="progresso-txt" id="progresso-txt"></span>
+        </div>
+        <div class="progresso" id="progresso" aria-hidden="true"><span id="progresso-barra"></span></div>
         <textarea id="saida" data-capi="texto-gerado" aria-label="Texto gerado" placeholder="O texto aparece aqui conforme você preenche as opções."></textarea>
         <div id="status" class="status" role="status"></div>
+        <div id="naturezas" class="naturezas hidden">
+          <h3><i class="fa-solid fa-scale-balanced"></i> Naturezas vinculadas</h3>
+          <ul id="naturezas-lista"></ul>
+        </div>
         <div class="acoes">
-          <button type="button" class="btn pri" id="btn-copiar" data-capi="btn-copiar"><i class="fa-solid fa-copy"></i> Copiar texto</button>
+          <button type="button" class="btn pri grande" id="btn-copiar" data-capi="btn-copiar"><i class="fa-solid fa-copy"></i> Copiar texto</button>
           <button type="button" class="btn" id="btn-limpar-campos"><i class="fa-solid fa-rotate-left"></i> Limpar campos</button>
         </div>
-        <p class="muted">Você pode ajustar o texto à mão, mas ele é refeito quando alguma opção mudar.</p>
+        <p class="dica"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> copia &middot; <kbd>/</kbd> busca outra categoria. Você pode ajustar o texto à mão, mas ele é refeito quando alguma opção mudar.</p>
       </div>
     </div>
   </section>
