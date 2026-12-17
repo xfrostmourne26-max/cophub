@@ -33,6 +33,10 @@
                       { campo:'tipo', diferente:'outro' }
                       { campo:'vitimas', maiorQue:0 }
                       { campo:'obs', preenchido:true }
+     pontoAntes     (opcional) true -> este trecho começa depois de um "." (ex.: "... FÉ. PEDE ANONIMATO.")
+                    Sem a linha (ou false) -> o trecho segue colado ao anterior, sem ponto.
+                    Também vale dentro de uma opção: { valor:'anonimo', rotulo:'Anonimato',
+                    texto:'Pede anonimato', pontoAntes:true } — a opção tem prioridade sobre o campo.
      texto          modelo do trecho. Veja "MODELOS" abaixo
      placeholder    (opcional) texto de exemplo dentro do campo (texto/area/numero)
      min, max, passo  (opcional) só para 'numero'
@@ -41,6 +45,16 @@
      opcoes         ('lista', 'radio', 'multi') lista de opções:
                       'Sim'                                       (só o rótulo)
                       { valor:'colisao', rotulo:'Colisão', texto:'Trecho desta opção' }
+                    Opções também aceitam (todas opcionais):
+                      palavrasChave  ['exaustor']  -> a busca encontra a opção por estas palavras
+                      aviso          'texto'       -> mostra um AVISO quando a opção é marcada
+                                                      (o texto continua sendo gerado)
+                      orientacao     'texto'       -> mostra o aviso e NÃO gera ocorrência
+                                                      (limpa o texto e bloqueia o botão copiar)
+                      bloqueia       true          -> usado junto com "aviso" para também bloquear
+                    Ex.: { valor:'exaustor', rotulo:'EXAUSTOR?!? (ORIENTAR E TRANSFERIR)',
+                           palavrasChave:['exaustor'],
+                           orientacao:'Não geramos ocorrências ... acione a prefeitura "0156".' }
 
    MODELOS (os textos entre aspas)
      {valor}                 o que a pessoa preencheu/escolheu neste campo
@@ -49,5 +63,54 @@
      Campo vazio ou escondido não gera nada. Em 'lista'/'radio' o texto da opção
      tem prioridade sobre o "texto" do campo. Em 'multi' os trechos das opções
      marcadas são unidos assim: "a, b e c" e entram em {valor}.
+
+   TEXTO GERADO (automático, não precisa configurar)
+     - sai TODO EM CAIXA ALTA;
+     - nenhum "." no meio do texto: os pontos são removidos e UM "." aparece só no FINAL;
+     - ponto entre números vira vírgula (2.5 -> 2,5) e milhar some (1.000 -> 1000).
    ========================================================================== */
 
+{
+    id: 'exemplo-acidente',
+    nome: 'Exemplo — Acidente de trânsito',
+    descricao: 'Categoria de demonstração com todos os tipos de campo.',
+    palavrasChave: ['acidente', 'colisão', 'batida', 'trânsito', 'atropelamento', 'capotamento'],
+    separador: ' ',
+    campos: [
+      {
+        id: 'tipo', tipo: 'lista', rotulo: 'Tipo do acidente', obrigatorio: true, grupo: 'Fato',
+        opcoes: [
+          { valor: 'colisao',      rotulo: 'Colisão entre veículos', texto: 'Solicitante informa colisão entre veículos.' },
+          { valor: 'atropelamento', rotulo: 'Atropelamento',         texto: 'Solicitante informa atropelamento.' },
+          { valor: 'capotamento',  rotulo: 'Capotamento',            texto: 'Solicitante informa capotamento de veículo.' },
+          { valor: 'queda-moto',   rotulo: 'Queda de motocicleta',   texto: 'Solicitante informa queda de motocicleta.' }
+        ]
+      },
+      { id: 'local', tipo: 'texto', rotulo: 'Local / referência', obrigatorio: true, placeholder: 'Ex.: Av. Sete de Setembro com Rua XV', texto: 'Local: {valor}.' },
+      {
+        id: 'veiculos', tipo: 'multi', rotulo: 'Veículos envolvidos',
+        opcoes: ['Carro', 'Moto', 'Caminhão', 'Ônibus', 'Bicicleta'],
+        texto: 'Veículos envolvidos: {valor}.'
+      },
+
+      { id: 'vitimas', tipo: 'numero', rotulo: 'Pessoas feridas', min: 0, max: 99, grupo: 'Vítimas',
+        texto: 'Há {valor} {valor|pessoa ferida|pessoas feridas} no local.',
+        textoZero: 'Sem feridos informados.' },
+      {
+        id: 'gravidade', tipo: 'radio', rotulo: 'Estado das vítimas', mostrarSe: { campo: 'vitimas', maiorQue: 0 },
+        opcoes: [
+          { valor: 'leve',  rotulo: 'Ferimentos leves',  texto: 'Vítimas conscientes, com ferimentos leves.' },
+          { valor: 'grave', rotulo: 'Ferimentos graves', texto: 'Vítimas com ferimentos graves.' },
+          { valor: 'inconsciente', rotulo: 'Inconsciente', texto: 'Vítima inconsciente.' }
+        ]
+      },
+      { id: 'samu', tipo: 'checkbox', rotulo: 'SAMU / Bombeiros acionados', mostrarSe: { campo: 'vitimas', maiorQue: 0 },
+        texto: 'Apoio médico acionado.', textoNao: 'Apoio médico ainda não acionado.' },
+
+      { id: 'interditada', tipo: 'checkbox', rotulo: 'Via interditada', grupo: 'Situação', texto: 'Via interditada.' },
+      { id: 'hora', tipo: 'hora', rotulo: 'Horário do fato', texto: 'Fato ocorrido por volta das {valor}.' },
+      { id: 'obs', tipo: 'area', rotulo: 'Observações', texto: 'Obs.: {valor}' }
+    ],
+    /* Ordem do texto: o que não estiver aqui vai depois, por prioridade */
+    ordem: ['tipo', 'local', 'veiculos', 'vitimas', 'gravidade', 'samu', 'interditada', 'hora', 'obs']
+  },

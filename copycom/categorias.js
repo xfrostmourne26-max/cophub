@@ -1,53 +1,7 @@
 
 window.COPYCOM_CATEGORIAS = [
 
-  /* ---------- EXEMPLO (pode apagar) ---------- */
-  {
-    id: 'exemplo-acidente',
-    nome: 'Exemplo — Acidente de trânsito',
-    descricao: 'Categoria de demonstração com todos os tipos de campo.',
-    palavrasChave: ['acidente', 'colisão', 'batida', 'trânsito', 'atropelamento', 'capotamento'],
-    separador: ' ',
-    campos: [
-      {
-        id: 'tipo', tipo: 'lista', rotulo: 'Tipo do acidente', obrigatorio: true, grupo: 'Fato',
-        opcoes: [
-          { valor: 'colisao',      rotulo: 'Colisão entre veículos', texto: 'Solicitante informa colisão entre veículos.' },
-          { valor: 'atropelamento', rotulo: 'Atropelamento',         texto: 'Solicitante informa atropelamento.' },
-          { valor: 'capotamento',  rotulo: 'Capotamento',            texto: 'Solicitante informa capotamento de veículo.' },
-          { valor: 'queda-moto',   rotulo: 'Queda de motocicleta',   texto: 'Solicitante informa queda de motocicleta.' }
-        ]
-      },
-      { id: 'local', tipo: 'texto', rotulo: 'Local / referência', obrigatorio: true, placeholder: 'Ex.: Av. Sete de Setembro com Rua XV', texto: 'Local: {valor}.' },
-      {
-        id: 'veiculos', tipo: 'multi', rotulo: 'Veículos envolvidos',
-        opcoes: ['Carro', 'Moto', 'Caminhão', 'Ônibus', 'Bicicleta'],
-        texto: 'Veículos envolvidos: {valor}.'
-      },
-
-      { id: 'vitimas', tipo: 'numero', rotulo: 'Pessoas feridas', min: 0, max: 99, grupo: 'Vítimas',
-        texto: 'Há {valor} {valor|pessoa ferida|pessoas feridas} no local.',
-        textoZero: 'Sem feridos informados.' },
-      {
-        id: 'gravidade', tipo: 'radio', rotulo: 'Estado das vítimas', mostrarSe: { campo: 'vitimas', maiorQue: 0 },
-        opcoes: [
-          { valor: 'leve',  rotulo: 'Ferimentos leves',  texto: 'Vítimas conscientes, com ferimentos leves.' },
-          { valor: 'grave', rotulo: 'Ferimentos graves', texto: 'Vítimas com ferimentos graves.' },
-          { valor: 'inconsciente', rotulo: 'Inconsciente', texto: 'Vítima inconsciente.' }
-        ]
-      },
-      { id: 'samu', tipo: 'checkbox', rotulo: 'SAMU / Bombeiros acionados', mostrarSe: { campo: 'vitimas', maiorQue: 0 },
-        texto: 'Apoio médico acionado.', textoNao: 'Apoio médico ainda não acionado.' },
-
-      { id: 'interditada', tipo: 'checkbox', rotulo: 'Via interditada', grupo: 'Situação', texto: 'Via interditada.' },
-      { id: 'hora', tipo: 'hora', rotulo: 'Horário do fato', texto: 'Fato ocorrido por volta das {valor}.' },
-      { id: 'obs', tipo: 'area', rotulo: 'Observações', texto: 'Obs.: {valor}' }
-    ],
-    /* Ordem do texto: o que não estiver aqui vai depois, por prioridade */
-    ordem: ['tipo', 'local', 'veiculos', 'vitimas', 'gravidade', 'samu', 'interditada', 'hora', 'obs']
-  },
-
-  /* ---------- Exemplo de categoria "só orientação" (não atendemos, só orienta e transfere) ---------- */
+    /* ---------- Exemplo de categoria "só orientação" (não atendemos, só orienta e transfere) ---------- */
   {
     id: 'acidente-transito-orientacao',
     nome: 'Acidente de Trânsito (orientar e transferir)',
@@ -60,7 +14,7 @@ window.COPYCOM_CATEGORIAS = [
   {
     id: 'perturbacao-sossego',
     nome: 'Perturbação Do Sossego',
-    descricao: 'Crimes contra a PAZ',
+    descricao: 'Crime contra a Paz',
     palavrasChave: 
     [
       'sossego',
@@ -68,6 +22,7 @@ window.COPYCOM_CATEGORIAS = [
       'barulho',
       'som',
       'gritaria',
+      'faladeira',
       'drogas',
       'briga',
       'discussão',
@@ -77,24 +32,179 @@ window.COPYCOM_CATEGORIAS = [
     ],
     separador: ' ',
     campos: [
+      
       {
-        id: 'perturbacao', tipo: 'multi', rotulo: 'Tipo de perturbação',
-        opcoes: ['Som Alto', 'Gritaria', 'Motocicleta', 'Automovel', 'Briga', 'Drogas'],
-        texto: 'Solicitante informa perturbação do sossego por conta de {valor}.'
+        id: 'perturbacao', tipo: 'multi', rotulo: 'TIPO', obrigatorio: true,
+        opcoes: [
+          'SOM ALTO', 
+          'GRITARIA', 
+          'ALGAZARRA', 
+          'FALADEIRA', 
+          'FOGOS', 
+          'BOMBINHA', 
+          'MOTOCICLETA', 
+          'AUTOMOVEL', 
+          'BRIGAS', 
+          'DROGAS', 
+          'LATIDOS', 
+          'CULTO RELIGIOSO', 
+          'MAQUINARIO', 
+          'MANIFESTACAO', 
+          'PEGAÇÃO',
+          {
+            valor: 'EXAUSTOR',
+            rotulo: 'EXAUSTOR',
+            palavrasChave: ['exaustor'],
+            orientacao: 'Não geramos ocorrências de perturbação do sossego por conta de exaustor, acione a PREFEITURA "0156" ou a CIVIL "0197".'
+          }
+        ],
+        texto: 'SOLICITANTE DENUNCIA PERTURBAÇÃO DO SOSSEGO POR CONTA DE {valor}'
       },
 
       {
-        id: 'representacao', tipo: 'lista', rotulo: 'Representção',
+        id: 'tipo-local', tipo: 'lista', rotulo: 'OQUE', obrigatorio: true,
         opcoes: [
-          { valor: 'representar', rotulo: 'Quer Representar', texto: 'Relata que ira representar.' },
-          { valor: 'anonimo', rotulo: 'Anonimato', texto: 'Pede anonimato.' },
+          { valor: 'casa', rotulo: 'CASA', texto: 'NA RESIDENCIA.' },
+          { valor: 'estab', rotulo: 'ESTABELECIMENTO', texto: 'NO ESTABELECIMENTO' },
+          { valor: 'igreja', rotulo: 'IGREJA', texto: 'NA IGREJA' },
+          { valor: 'rua', rotulo: 'RUA', texto: 'NA RUA' }
         ]
       },
-      
-      { id: 'obs', tipo: 'area', rotulo: 'Observações', texto: 'Obs.: {valor}' }
+
+      {
+        id: 'localizado', tipo: 'lista', rotulo: 'ONDE', obrigatorio: true,
+        opcoes: [
+          { valor: 'prox', rotulo: 'PROXIMO', texto: 'PROXIMO' },
+          { valor: 'frente', rotulo: 'EM FRENTE ', texto: 'EM FRENTE' },
+          { valor: 'lado', rotulo: 'AO LADO', texto: 'AO LADO' },
+          { valor: 'fundos', rotulo: 'NOS FUNDOS', texto: 'NOS FUNDOS' },
+          { valor: 'esquina', rotulo: 'DE ESQUINA', texto: 'DE ESQUINA' },
+          { valor: 'rua-atras', rotulo: 'NA RUA DE TRAZ', texto: 'NA RUA DE TRÁZ' }
+        ]
+      },
+
+      /* CAMPO CONDICIONAL: só aparece quando "local" = ESTABELECIMENTO PROXIMO */
+      {
+        id: 'estab-nome', tipo: 'texto', rotulo: 'NOME DO ESTABELECIMENTO',
+        placeholder: 'Ex.: Bar do Zé',
+        mostrarSe: { campo: 'tipo-local', igual: ['estab', 'igreja'] },
+        texto: 'DE NOME {valor}'
+      },
+
+      {
+        id: 'contato', tipo: 'radio', rotulo: 'TENTOU CONTATO?',
+        opcoes: [
+          'TENTOU CONTATO', 'TENTOU CONTATO E SOFREU AMEAÇA',
+        ],
+        pontoAntes: true,
+        texto: '{valor}'
+      },
+
+      {
+        id: 'recorrente', tipo: 'radio', rotulo: 'É RECORRENTE?',
+        opcoes: ['INFORMA SER RECORRENTE'],
+        pontoAntes: true,
+        texto: '{valor}'
+      },
+
+      {
+        id: 'sofrimento', tipo: 'multi', rotulo: 'SOFRIMENTO',
+        opcoes: [
+          'FILHOS PEQUENOS', 
+          'FILHOS AUTISTAS',
+          'PARENTES IDOSOS',
+          'FAMILIAR IDOSO',
+          'FAMILIAR AUTISTA',
+          'FAMILIAR DOENTE',
+          'FAMILIAR GESTANTE',
+          'DESCANÇO PÓS TRABALHO', 
+          'DESCANÇO PARA IR TRABALHAR', 
+          'RECUPERAÇÃO DE DOENÇA',
+          'RECUPERAÇÃO DE CIRURGIA',
+          'SER AUTISTA', 
+          'SER ESPECIAL', 
+          'SER GESTANTE'
+        ],
+        pontoAntes: true,
+        texto: 'RELATA SOFRIMENTO POR CONTA DE {valor}'
+      },
+
+      {
+        id: 'representacao', tipo: 'lista', rotulo: 'REPRESENTAÇÃO',
+        pontoAntes: true,
+        opcoes: [
+          { valor: 'REPRESENTAR', rotulo: 'QUER REPRESENTAR', texto: 'RELATA QUE IRA REPRESENTAR E AGUARDA NO LOCAL' },
+          { valor: 'ANONIMO', rotulo: 'ANONIMATO', texto: 'PEDE ANONIMATO E ORIENTAÇÃO DA POLICIA' }
+        ]
+      },
     ],
     /* Ordem do texto: o que não estiver aqui vai depois, por prioridade */
-    ordem: ['perturbacao', 'representacao']
-  }
+    ordem: ['perturbacao', 'tipo-local', 'localizado', 'estab-nome', 'contato', 'recorrente', 'sofrimento', 'representacao']
+  },
+  
+    {
+      id: 'violencia-domestica',
+      nome: 'Violencia Domestica',
+      descricao: 'Crime contra a Familia',
+      palavrasChave: 
+      [
+        'violencia',
+        'domestica',
+        'agressao',
+        'lesao',
+        'ameaca',
+        'psicologico'
+      ],
+      separador: ' ',
+      campos: [
+        
+        {
+          id: 'vitima', tipo: 'lista', rotulo: 'VITIMA', obrigatorio: true,
+          opcoes: [
+            { valor: 'SOLICITANTE', rotulo: 'SOLICITANTE', texto: 'SOLICITANTE INFORMA SOFRER VIOLENCIA DOMESTICA' },
+            { valor: 'VIZINHO', rotulo: 'VIZINHO', texto: 'SOLICITANTE INFORMA QUE SEU VIZINHO ESTÁ SOFRENDO VIOLENCIA DOMESTICA' },
+            { valor: 'VIZINHA', rotulo: 'VIZINHA', texto: 'SOLICITANTE INFORMA QUE SUA VIZINHA ESTÁ SOFRENDO VIOLENCIA DOMESTICA' }
+          ],
+          texto: 'SOLICITANTE INFORMA VIOLENCIA DOMESTICA POR CONTA DE {valor}'
+        },
 
-];
+        {
+          id: 'tipo', tipo: 'multi', rotulo: 'TIPO', obrigatorio: true,
+          opcoes: [
+            'AMEAÇAS', 
+            'AGRESSOES'
+          ],
+          texto: 'POR CONTA DE {valor}'
+        },
+
+        {
+          id: 'quem', tipo: 'lista', rotulo: 'QUEM', obrigatorio: true,
+          opcoes: [
+            { valor: 'marido', rotulo: 'MARIDO', texto: 'SEU MARIDO' },
+            { valor: 'filho', rotulo: 'FILHO', texto: 'SEU FILHO' }
+          ],
+          texto: 'POR PARTE DE {valor}'
+        },
+
+        {
+          id: 'recorrente', tipo: 'radio', rotulo: 'É RECORRENTE?',
+          opcoes: ['INFORMA SER RECORRENTE'],
+          pontoAntes: true,
+          texto: '{valor}'
+        },
+
+        {
+          id: 'solicitacao', tipo: 'lista', rotulo: 'SOLICITAÇÃO',
+          pontoAntes: true,
+          opcoes: [
+            { valor: 'representar', rotulo: 'Quer Representar', texto: 'RELATA QUE IRA REPRESENTAR E AGUARDA NO LOCAL' },
+            { valor: 'anonimo', rotulo: 'Anonimato', texto: 'PEDE ANONIMATO E ORIENTAÇÃO DA POLICIA' }
+          ]
+        },
+      ],
+      /* Ordem do texto: o que não estiver aqui vai depois, por prioridade */
+      ordem: ['vitima', 'tipo', 'quem', 'recorrente', 'solicitacao']
+    }
+
+  ];
+

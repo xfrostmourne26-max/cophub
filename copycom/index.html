@@ -24,11 +24,13 @@
 <main>
   <!-- Barra da página (o header do topo é só o compartilhado) -->
   <div class="page-bar">
-    <span class="page-bar-nome"><i class="fa-solid fa-file-pen"></i> COPYCOM · Gerador de textos de ocorrências</span>
+    <span class="page-bar-nome">COPYCOM · Gerador de textos de ocorrências</span>
     <div class="combo combo-topo">
+      <p class="muted" id="contagem"></p>
       <input type="text" id="busca-categoria" data-capi="categoria-input" placeholder="Digite uma categoria, palavra ou opção..."
              autocomplete="off" autocapitalize="off" spellcheck="false"
              role="combobox" aria-expanded="false" aria-controls="sugestoes" aria-autocomplete="list" aria-label="Categoria">
+             <p class="muted" id="contagem"></p>
       <ul id="sugestoes" role="listbox" class="hidden"></ul>
     </div>
     <button type="button" class="btn" id="btn-limpar" data-capi="btn-limpar" title="Apaga tudo e volta ao início">
@@ -38,10 +40,10 @@
 
   <!-- TELA INICIAL -->
   <section id="tela-inicio">
-    <h1 class="title">Qual é a situação?</h1>
-    <p class="lead">Digite o nome da categoria <b>ou qualquer palavra/situação que exista dentro dela</b> (ex.: acidente, furto, sossego, incendio) na busca acima. Aparecem todas as categorias que têm esse termo, e ao escolher uma opção ela já abre marcada.</p>
+    <!-- <h1 class="title">Qual é a situação?</h1> -->
+    <p class="lead"><b>NA BARRA DE PESQUISA</b>: Digite situações, palavras-chaves, naturezas, opções, etc <b>(Roubo, Agressão, Arma, Fogo, Incendio)</b>.</p>
     <p class="muted" id="resumo-busca" aria-live="polite"></p>
-    <p class="muted" id="contagem"></p>
+    
     <div id="avisos" class="avisos hidden" role="alert"></div>
   </section>
 
@@ -51,6 +53,7 @@
     <h1 class="title" id="cat-nome"></h1>
     <p class="lead" id="cat-desc"></p>
     <div id="aviso-orientacao" class="card aviso-card hidden"></div>
+    <div id="aviso-opcoes" class="avisos-opcoes" role="alert" aria-live="polite"></div>
 
     <div class="gerador">
       <div class="card" id="card-campos">

@@ -27,8 +27,17 @@ function el(tag, cls, texto) {
 
 /* ===================== 1. CARREGAR E VALIDAR categorias.js ===================== */
 function opcaoNorm(o) {
-  return (typeof o === 'object' && o) ? { valor: String(o.valor ?? o.rotulo ?? ''), rotulo: String(o.rotulo ?? o.valor ?? ''), texto: o.texto }
-    : { valor: String(o), rotulo: String(o), texto: undefined };
+  if (typeof o === 'object' && o) {
+    return {
+      valor: String(o.valor ?? o.rotulo ?? ''), rotulo: String(o.rotulo ?? o.valor ?? ''), texto: o.texto,
+      palavrasChave: Array.isArray(o.palavrasChave) ? o.palavrasChave : [],
+      aviso: o.aviso ? String(o.aviso) : '',               /* mostra o aviso e CONTINUA gerando o texto */
+      orientacao: o.orientacao ? String(o.orientacao) : '', /* mostra o aviso e NÃO gera ocorrência */
+      bloqueia: o.bloqueia === true,
+      pontoAntes: typeof o.pontoAntes === 'boolean' ? o.pontoAntes : undefined
+    };
+  }
+  return { valor: String(o), rotulo: String(o), texto: undefined, palavrasChave: [], aviso: '', orientacao: '', bloqueia: false, pontoAntes: undefined };
 }
 
 /* Índice de tudo o que existe DENTRO de uma categoria: opções (lista/radio/multi) e rótulos/dicas dos campos. */
@@ -39,7 +48,7 @@ function indexarItens(c) {
     if (COM_OPCOES.includes(f.tipo)) {
       f.opcoes.forEach(o => {
         const op = opcaoNorm(o);
-        itens.push({ ...base, valor: op.valor, rotulo: op.rotulo, campo: false, _n: norm([op.rotulo, op.valor, op.texto].join(' ')), _nr: norm(op.rotulo) });
+        itens.push({ ...base, valor: op.valor, rotulo: op.rotulo, campo: false, _n: norm([op.rotulo, op.valor, op.texto, op.palavrasChave.join(' ')].join(' ')), _nr: norm(op.rotulo) });
       });
     } else {
       itens.push({ ...base, valor: null, rotulo: f.rotulo || f.id, campo: true, _n: norm([f.rotulo, f.ajuda, f.placeholder, f.grupo].join(' ')), _nr: norm(f.rotulo) });
@@ -418,33 +427,104 @@ function pecaDoCampo(c, ctx) {
   return higiene(aplicarModelo(tpl, ctx, local));
 }
 
+/* O trecho deste campo começa depois de um "."? Vale "pontoAntes" da opção escolhida (lista/radio/multi)
+   e, se a opção não definir, o "pontoAntes" do campo. */
+function pontoDoCampo(c) {
+  const f = c.f, v = c.get();
+  if (COM_OPCOES.includes(f.tipo)) {
+    const marcadas = f.opcoes.filter(o => Array.isArray(v) ? v.includes(o.valor) : o.valor === v);
+    const def = marcadas.find(o => typeof o.pontoAntes === 'boolean');
+    if (def) return def.pontoAntes;
+  }
+  return f.pontoAntes === true;
+}
+
+/* Acabamento do texto gerado: CAIXA ALTA, nenhum "." no meio e UM único "." no final.
+   Ponto entre números vira vírgula (2.5 -> 2,5) e separador de milhar some (1.000 -> 1000). */
+const PONTO = '\uE000';   /* marca interna de \"ponto de separação\" (pontoAntes) — vira \".\" no fim do acabamento */
+
+function finalizar(t) {
+  if (!t) return '';
+  t = t
+    .replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1')
+    .replace(/(\d)\.(\d)/g, '$1,$2')
+    .replace(/\./g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/[ \t]+([,;:!?])/g, '$1')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/[ \t]+\uE000/g, PONTO)
+    .replace(/[,;:\-\u2013\u2014]+\uE000/g, PONTO)
+    .replace(/\uE000{2,}/g, PONTO)
+    .trim()
+    .replace(/^\uE000+/, '')
+    .replace(/[\s,;:\-\u2013\u2014\uE000]+$/, '');
+  return t ? t.toLocaleUpperCase('pt-BR').replace(/\uE000/g, '.') + '.' : '';
+}
+
 function gerarTexto() {
   const ctx = {};
   controles.forEach(c => { if (c.visivel) ctx[c.f.id] = { txt: valorExibicao(c), num: numeroDe(c) }; });
-  const pecas = ordenados.filter(c => c.visivel).map(c => pecaDoCampo(c, ctx)).filter(Boolean);
+  const pecas = ordenados.filter(c => c.visivel).map(c => ({ txt: pecaDoCampo(c, ctx), ponto: pontoDoCampo(c) })).filter(p => p.txt);
   if (!pecas.length) return '';
   const sep = catAtual.separador ?? ' ';
   const partes = [];
-  if (catAtual.prefixo) partes.push(higiene(aplicarModelo(catAtual.prefixo, ctx, { txt: '', num: NaN })));
+  if (catAtual.prefixo) partes.push({ txt: higiene(aplicarModelo(catAtual.prefixo, ctx, { txt: '', num: NaN })), ponto: false });
   partes.push(...pecas);
-  if (catAtual.sufixo) partes.push(higiene(aplicarModelo(catAtual.sufixo, ctx, { txt: '', num: NaN })));
-  return partes.filter(Boolean).join(sep);
+  if (catAtual.sufixo) partes.push({ txt: higiene(aplicarModelo(catAtual.sufixo, ctx, { txt: '', num: NaN })), ponto: false });
+  /* "pontoAntes": o trecho vem separado do anterior por "." (ex.: "... FÉ. PEDE ANONIMATO.") */
+  const texto = partes.filter(p => p.txt).reduce((acc, p, i) => i === 0 ? p.txt : acc + (p.ponto ? PONTO : '') + sep + p.txt, '');
+  return finalizar(texto);
 }
 
 function pendentes() {
   return controles.filter(c => c.visivel && c.f.obrigatorio && !temValor(c.get())).map(c => c.f.rotulo || c.f.id);
 }
 
+/* Opções marcadas (visíveis) que têm "aviso" ou "orientacao" no categorias.js */
+function opcoesComAviso() {
+  const out = [];
+  controles.forEach(c => {
+    if (!c.visivel || !c.f.opcoes) return;
+    const v = c.get();
+    const marcadas = Array.isArray(v) ? v : [v];
+    c.f.opcoes.forEach(o => {
+      const msg = o.orientacao || o.aviso;
+      if (!msg || !marcadas.includes(o.valor)) return;
+      out.push({ rotulo: o.rotulo, msg, bloqueia: !!o.orientacao || o.bloqueia });
+    });
+  });
+  return out;
+}
+
+function mostrarAvisosOpcoes(alertas) {
+  const box = $('aviso-opcoes');
+  box.replaceChildren();
+  alertas.forEach(a => {
+    const card = el('div', 'card aviso-card alerta');
+    const corpo = el('div');
+    corpo.append(el('b', '', a.rotulo), el('div', '', a.msg));
+    card.append(corpo);
+    box.append(card);
+  });
+}
+
+const PLACEHOLDER_SAIDA = $('saida').placeholder;
+
 function atualizar() {
   if (!catAtual) return;
   calcularVisibilidade();
-  const texto = gerarTexto();
+  const alertas = opcoesComAviso();
+  const bloqueado = alertas.some(a => a.bloqueia);
+  mostrarAvisosOpcoes(alertas);
+  const texto = bloqueado ? '' : gerarTexto();
   const saida = $('saida');
   if (saida.value !== texto) saida.value = texto;
-  const pend = pendentes();
+  saida.readOnly = bloqueado;
+  saida.placeholder = bloqueado ? 'NÃO GERAMOS OCORRÊNCIA PARA ESTA OPÇÃO — SIGA A ORIENTAÇÃO ACIMA.' : PLACEHOLDER_SAIDA;
+  const pend = bloqueado ? [] : pendentes();
   const st = $('status');
-  st.className = 'status' + (pend.length ? ' pend' : (texto ? ' ok' : ''));
-  st.textContent = pend.length ? `Faltam: ${pend.join(', ')}` : (texto ? `Texto pronto · ${texto.length} caracteres` : '');
+  st.className = 'status' + (bloqueado || pend.length ? ' pend' : (texto ? ' ok' : ''));
+  st.textContent = bloqueado ? 'Sem ocorrência: siga a orientação acima.' : (pend.length ? `Faltam: ${pend.join(', ')}` : (texto ? `Texto pronto · ${texto.length} caracteres` : ''));
   $('btn-copiar').disabled = !texto;
   document.dispatchEvent(new CustomEvent('copycom:change', { detail: { categoria: catAtual.id, texto } }));
 }
@@ -459,6 +539,8 @@ function abrirCategoria(c, hit) {
 
   /* Categoria "só orientação" (ex.: Acidente de Trânsito → transferir para o ramal):
      mostra um card de aviso e, se não tiver nenhum campo, nem abre Opções/Texto gerado. */
+  $('aviso-opcoes').replaceChildren();
+  $('saida').readOnly = false;
   $('aviso-orientacao').classList.toggle('hidden', !c.orientacao);
   if (c.orientacao) $('aviso-orientacao').textContent = c.orientacao;
   const semCampos = !c.campos.length;
@@ -481,7 +563,9 @@ function abrirCategoria(c, hit) {
 function limparTudo() {
   catAtual = null; controles = []; ordenados = [];
   $('campos').replaceChildren();
+  $('aviso-opcoes').replaceChildren();
   $('saida').value = '';
+  $('saida').readOnly = false;
   $('busca-categoria').value = '';
   fecharSugestoes();
   $('tela-gerador').classList.add('hidden');
@@ -543,6 +627,8 @@ const API = {
         valor: c.get(), opcoes: c.f.opcoes ? c.f.opcoes.map(o => ({ valor: o.valor, rotulo: o.rotulo })) : undefined
       })),
       pendentes: catAtual ? pendentes() : [],
+      avisos: catAtual ? opcoesComAviso() : [],
+      semOcorrencia: catAtual ? opcoesComAviso().some(x => x.bloqueia) : false,
       texto: $('saida').value
     };
   },
