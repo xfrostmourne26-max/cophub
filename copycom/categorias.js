@@ -6,30 +6,29 @@ window.COPYCOM_CATEGORIAS = (() => {
 
 /* ---------- 1. NATUREZAS ---------- */
 const NAT = {
-  sossego:          'PERTURBAÇÃO DO SOSSEGO (ART. 42 LCP)',
-  racha:            'PARTICIPAÇÃO EM RACHA (ART. 308 CTB)',
-  lesao:            'LESÃO CORPORAL (ART. 129 CP)',
-  violDomestica:    'VIOLÊNCIA DOMÉSTICA (LEI 11.340/06)',
+  sossego:          'PERTURBACAO DO TRABALHO OU SOSSEGO ALHEIO',
+  direcao:          'DIRECAO PERIGOSA DE VEICULO OU EMBARCACAO',
+  lesao:            'LESAO CORPORAL',
+  violDomestica:    'LESAO CORPORAL - VIOLENCIA DOMESTICA E FAMILIAR',
   descMedida:       'DESCUMPRIMENTO DE MEDIDA PROTETIVA (ART. 24-A LEI 11.340/06)',
-  ameaca:           'AMEAÇA (ART. 147 CP)',
-  viasFato:         'VIAS DE FATO (ART. 21 LCP)',
-  desaparecimento:  'DESAPARECIMENTO DE PESSOA',
-  desapMenor:       'DESAPARECIMENTO DE CRIANÇA/ADOLESCENTE',
-  apoio:            'APOIO A OUTROS ÓRGÃOS',
-  animalSolto:      'ANIMAL SOLTO EM VIA PÚBLICA',
-  maustratosAnimal: 'MAUS-TRATOS A ANIMAIS (ART. 32 LEI 9.605/98)',
-  furto:            'FURTO (ART. 155 CP)',
-  roubo:            'ROUBO (ART. 157 CP)',
-  veiculo:          'FURTO/ROUBO DE VEÍCULO',
-  atoObsceno:       'ATO OBSCENO (ART. 233 CP)',
-  abandono:         'ABANDONO DE INCAPAZ (ART. 133 CP)',
-  maustratos:       'MAUS-TRATOS (ART. 136 CP)',
-  perigo:           'PERIGO PARA A VIDA OU SAÚDE DE OUTREM (ART. 132 CP)',
-  disparo:          'DISPARO DE ARMA DE FOGO (ART. 15 LEI 10.826/03)',
-  trafico:          'TRÁFICO DE DROGAS (ART. 33 LEI 11.343/06)',
-  usoDrogas:        'POSSE DE DROGAS PARA CONSUMO PESSOAL (ART. 28 LEI 11.343/06)',
-  invasao:          'VIOLAÇÃO DE DOMICÍLIO (ART. 150 CP)',
-  suspeito:         'AVERIGUAÇÃO DE PESSOA SUSPEITA',
+  ameaca:           'AMEACA',
+  viasFato:         'VIAS DE FATO',
+  desaparecimento:  'DESAPARECIMENTO DE PESSOA - SEM ILICITUDE',
+  desapMenor:       'DESAPARECIMENTO DE CRIANCA - SEM ILICITUDE',
+  apoio:            'APOIO A OUTROS ORGAOS - SEM ILICITUDE',
+  animalSolto:      'OMISSAO DE CAUTELA NA GUARDA DE ANIMAIS',
+  maustratosAnimal: 'CRIMES DE MAUS TRATOS AOS ANIMAIS QUANDO SE TRATAR DE CÃO E GATOS',
+  furto:            'FURTO SIMPLES',
+  roubo:            'ROUBO',
+  atoObsceno:       'ATO OBSCENO',
+  abandono:         'ABANDONO DE INCAPAZ',
+  maustratos:       'MAUS-TRATOS',
+  disparo:          'DISPARO DE ARMA DE FOGO',
+  trafico:          'ADQUIRIR / VENDER / FORNECER E OU PRODUZIR DROGAS',
+  usoDrogas:        'DROGAS PARA O CONSUMO PESSOAL',
+  invasaoCasa:      'VIOLACAO DE DOMICILIO',
+  invasaoEstab:     'INVASAO DE ESTABELECIMENTO IND. / COM. / AGRICOLA / SABOTAGEM',
+  suspeito:         'ABORDAGEM DE SUSPEITOS - SEM ILICITUDE',
   incendio:         'INCÊNDIO / EMISSÃO DE FUMAÇA'
 };
 
@@ -65,7 +64,7 @@ const orientar = (nome, orientacao, palavrasChave = [], extra = {}) => ({
 /* ---------- 3. BLOCOS PRONTOS ---------- */
 const BLOCO = {
   local: (obrigatorio = true) => [
-    lista('tipo-local', 'OQUE', ops([
+    lista('tipo-local', 'TIPO DE LOCAL', ops([
       ['CASA', 'NA RESIDÊNCIA', { valor: 'casa' }],
       ['APARTAMENTO', 'NO APARTAMENTO', { valor: 'apto' }],
       ['CONDOMÍNIO', 'NO CONDOMÍNIO', { valor: 'condominio' }],
@@ -74,7 +73,7 @@ const BLOCO = {
       ['PRAÇA', 'NA PRAÇA', { valor: 'praca' }],
       ['RUA', 'NA RUA', { valor: 'rua' }]
     ]), { obrigatorio }),
-    lista('localizado', 'ONDE', ops([
+    lista('localizado', 'LOCALIZAÇÃO', ops([
       'PRÓXIMO', 'EM FRENTE', 'AO LADO', 'NOS FUNDOS',
       'DE ESQUINA', 'ACIMA', 'ABAIXO', 'NA RUA DE TRÁS'
     ]), { obrigatorio }),
@@ -146,8 +145,7 @@ return [
     numero('idade', 'IDADE APROXIMADA', { texto: 'COM APROXIMADAMENTE {valor} {valor|ANO|ANOS}', textoZero: 'COM MENOS DE 1 ANO' }),
     ...BLOCO.local(false),
     multi('situacao', 'SITUAÇÃO', [
-      ...ops(['DESACOMPANHADO', 'SEM ALIMENTAÇÃO', 'SEM HIGIENE', 'EM LOCAL INSALUBRE', 'EM VIA PÚBLICA', 'COM FERIMENTOS APARENTES']),
-      op('EM VEÍCULO FECHADO', { natureza: NAT.perigo }),
+      ...ops(['DESACOMPANHADO', 'SEM ALIMENTAÇÃO', 'SEM HIGIENE', 'EM LOCAL INSALUBRE', 'EM VEÍCULO FECHADO', 'EM VIA PÚBLICA', 'COM FERIMENTOS APARENTES']),
       op('COM SINAIS DE MAUS-TRATOS', { natureza: NAT.maustratos })
     ], { pontoAntes: true, texto: 'INFORMA QUE SE ENCONTRA {valor}' }),
     lista('tempo', 'HÁ QUANTO TEMPO', ops(['HÁ ALGUMAS HORAS', 'DESDE ONTEM', 'HÁ VÁRIOS DIAS']),
@@ -222,7 +220,7 @@ return [
       'SAMU', 'SIATE', 'CORPO DE BOMBEIROS', 'POLÍCIA CIVIL', 'POLÍCIA MILITAR', 'GUARDA MUNICIPAL', 'CONSELHO TUTELAR',
       'DEFESA CIVIL', 'PREFEITURA', 'OFICIAL DE JUSTIÇA', ['OUTRO ÓRGÃO', 'ÓRGÃO']
     ]), { obrigatorio: true, texto: 'APOIO SOLICITADO PELO(A) {valor}' }),
-    texto('orgao-nome', 'NOME DO ÓRGÃO', {
+    texto('orgao-outro-nome', 'NOME DO ÓRGÃO', {
       placeholder: 'Ex.: IAT',
       mostrarSe: { campo: 'orgao', igual: 'OUTRO ÓRGÃO' },
       texto: 'DE NOME {valor}'
@@ -406,8 +404,8 @@ return [
     ], { obrigatorio: true, texto: 'SOLICITANTE INFORMA QUE FOI VÍTIMA DE {valor}' }),
     multi('objeto', 'SUBTRAÍDO', [
       ...ops(['CELULAR', 'BOLSA', 'CARTEIRA', 'DINHEIRO', 'DOCUMENTOS', 'FIOS DE COBRE', 'BICICLETA', 'OBJETOS DA RESIDÊNCIA']),
-      op('MOTOCICLETA', { natureza: NAT.veiculo }),
-      op('AUTOMÓVEL', 'VEÍCULO (AUTOMÓVEL)', { natureza: NAT.veiculo })
+      op('MOTOCICLETA', { orientacao: 'Transferir para o "96190" para realizar o ALERTA DE FURTO.' }),
+      op('AUTOMÓVEL', 'VEÍCULO (AUTOMÓVEL)', { orientacao: 'Transferir para o "96190" para realizar o ALERTA DE FURTO.' })
     ], { texto: 'COM SUBTRAÇÃO DE {valor}' }),
     lista('quando', 'QUANDO', ops(['AGORA HÁ POUCO', 'HÁ ALGUMAS HORAS', 'DURANTE A MADRUGADA', 'NO DIA ANTERIOR']),
       { pontoAntes: true, texto: 'O FATO OCORREU {valor}' }),
@@ -426,6 +424,41 @@ return [
     icone: 'fa-solid fa-mask',
     cor: '#4f46e5',
     palavrasChave: ['furto', 'roubo', 'assalto', 'subtracao', 'ladrao', 'celular', 'bolsa', 'moto', 'carro', 'fios', 'arrombamento']
+  }),
+
+  categoria('Invasão de Domicílio / Estabelecimento', 'Violação de domicílio ou invasão de imóvel', [
+    lista('tipo-invasao', 'TIPO DE INVASÃO', [
+      op('DOMICÍLIO / RESIDÊNCIA', 'INVASÃO DE DOMICÍLIO', { natureza: NAT.invasaoCasa }),
+      op('CONDOMÍNIO / ÁREA COMUM', 'INVASÃO DE CONDOMÍNIO', { natureza: NAT.invasaoCasa }),
+      op('ESTABELECIMENTO COMERCIAL / INDUSTRIAL', 'INVASÃO DE ESTABELECIMENTO', { natureza: NAT.invasaoEstab }),
+      op('PROPRIEDADE / ÁREA AGRÍCOLA', 'INVASÃO DE ÁREA AGRÍCOLA', { natureza: NAT.invasaoEstab }),
+      op('TERRENO / LOTE', 'INVASÃO DE TERRENO', { natureza: NAT.invasaoEstab })
+    ], { obrigatorio: true, texto: 'SOLICITANTE INFORMA {valor}' }),
+    ...BLOCO.local(false),
+    BLOCO.situacao([
+      ['INVASÃO EM ANDAMENTO', 'INFORMA QUE A INVASÃO ESTÁ EM ANDAMENTO'],
+      ['INVASÃO JÁ CESSOU', 'INFORMA QUE A INVASÃO JÁ CESSOU']
+    ]),
+    multi('indicios', 'INDÍCIOS / AGRAVANTES', [
+      op('ARROMBAMENTO', 'COM SINAIS DE ARROMBAMENTO'),
+      op('DANO AO PATRIMÔNIO', 'COM DANO AO IMÓVEL'),
+      op('SUBTRAÇÃO / FURTO', 'COM INDÍCIOS DE FURTO', { natureza: NAT.furto }),
+      op('AMEAÇA A MORADORES', 'COM AMEAÇA AOS PRESENTES', { natureza: NAT.ameaca }),
+      op('AUTOR ARMADO', 'COM INDIVÍDUO APARENTEMENTE ARMADO'),
+      op('MORADORES NO INTERIOR', 'COM PESSOAS NO INTERIOR DO IMÓVEL'),
+      op('OCUPAÇÃO REITERADA', 'COM TENTATIVA DE OCUPAÇÃO DO LOCAL')
+    ], { pontoAntes: true, texto: 'RELATA {valor}' }),
+    lista('autor-identidade', 'AUTORIA', ops([
+      ['DESCONHECIDO', 'AUTORIA DESCONHECIDA'],
+      ['CONHECIDO / EX-MORADOR', 'AUTORIA CONHECIDA'],
+      ['MORADOR DE RUA', 'POSSIVELMENTE PESSOA EM SITUAÇÃO DE RUA']
+    ]), { pontoAntes: true }),
+    BLOCO.recorrente(),
+    BLOCO.solicitacao()
+  ], {
+    icone: 'fa-solid fa-door-open',
+    cor: '#9333ea',
+    palavrasChave: ['invasao', 'invasão', 'violacao de domicilio', 'violação de domicílio', 'invadiram', 'arrombamento', 'estabelecimento', 'terreno', 'ocupacao']
   }),
 
   categoria('Lesão Corporal', 'Crime contra a Pessoa', [
@@ -488,7 +521,7 @@ return [
       ], { natureza: NAT.sossego }),
       op('BRIGAS', { natureza: [NAT.sossego, NAT.viasFato] }),
       op('DROGAS', { natureza: [NAT.sossego, NAT.usoDrogas] }),
-      op('PEGAÇÃO', { natureza: [NAT.sossego, NAT.racha] }),
+      op('PEGAÇÃO', { natureza: NAT.sossego }),
       op('EXAUSTOR', {
         palavrasChave: ['exaustor'],
         orientacao: 'Não geramos ocorrências de perturbação do sossego por conta de exaustor, acione a PREFEITURA "0156" ou a CIVIL "0197".'
@@ -529,7 +562,7 @@ return [
     multi('conduta', 'COMPORTAMENTO', [
       ...ops(['OBSERVANDO RESIDÊNCIAS', 'CIRCULANDO REPETIDAMENTE PELO LOCAL', 'ESCONDIDO NO LOCAL', 'COM OBJETOS SUSPEITOS']),
       op('TENTANDO ABRIR VEÍCULOS', { natureza: NAT.furto }),
-      op('ESCALANDO MURO', { natureza: NAT.invasao }),
+      op('ESCALANDO MURO', { natureza: NAT.invasaoCasa }),
       op('USANDO DROGAS', { natureza: NAT.usoDrogas })
     ], { pontoAntes: true, texto: 'COMPORTAMENTO OBSERVADO: {valor}' }),
     lista('desloc', 'DESLOCAMENTO', ops(['A PÉ', 'DE BICICLETA', 'DE MOTOCICLETA', 'DE AUTOMÓVEL']),
