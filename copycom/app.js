@@ -8,15 +8,20 @@
 
 const $ = id => document.getElementById(id);
 const norm = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const cmpPt = (a, b) => String(a).localeCompare(String(b), 'pt-BR', { sensitivity: 'base' });
 const TIPOS = ['texto', 'area', 'numero', 'lista', 'radio', 'checkbox', 'multi', 'data', 'hora'];
 const COM_OPCOES = ['lista', 'radio', 'multi'];
+const PONTO = '\uE000';
 
-let CATS = [];            /* categorias válidas */
+let CATS = [];            /* categorias válidas (em ordem alfabética) */
 let ERROS = [];           /* problemas encontrados em categorias.js */
 let catAtual = null;      /* categoria aberta */
 let controles = [];       /* um por campo da categoria aberta */
 let ordenados = [];       /* controles na ordem de geração */
 let sugestoes = [], ativo = -1;
+let toastTimer;
+
+const PLACEHOLDER_SAIDA = $('saida').placeholder;
 
 function el(tag, cls, texto) {
   const e = document.createElement(tag);
@@ -34,51 +39,77 @@ function criarBadgeCategoria(c) {
   return badge;
 }
 
+function opcoesMarcadasDoControle(c) {
+  if (!c.f.opcoes) return [];
+  const v = c.get();
+  return Array.isArray(v)
+    ? c.f.opcoes.filter(o => v.includes(o.valor))
+    : c.f.opcoes.filter(o => o.valor === v);
+}
+
 /* ===================== 1. CARREGAR E VALIDAR categorias.js ===================== */
-/* "natureza" / "naturezas": texto, { nome, codigo } ou lista deles  ->  [{ nome, codigo }] */
 function natNorm(x) {
   if (!x || typeof x !== 'object') return [];
   const bruto = [].concat(x.naturezas ?? [], x.natureza ?? []);
   return bruto.filter(Boolean)
-    .map(n => (typeof n === 'object') ? { nome: String(n.nome ?? ''), codigo: n.codigo ? String(n.codigo) : '' } : { nome: String(n), codigo: '' })
+    .map(n => (typeof n === 'object')
+      ? { nome: String(n.nome ?? ''), codigo: n.codigo ? String(n.codigo) : '' }
+      : { nome: String(n), codigo: '' })
     .filter(n => n.nome);
 }
 
 function opcaoNorm(o) {
   if (typeof o === 'object' && o) {
     return {
-      valor: String(o.valor ?? o.rotulo ?? ''), rotulo: String(o.rotulo ?? o.valor ?? ''), texto: o.texto,
+      valor: String(o.valor ?? o.rotulo ?? ''),
+      rotulo: String(o.rotulo ?? o.valor ?? ''),
+      texto: o.texto,
       palavrasChave: Array.isArray(o.palavrasChave) ? o.palavrasChave : [],
-      aviso: o.aviso ? String(o.aviso) : '',               /* mostra o aviso e CONTINUA gerando o texto */
-      orientacao: o.orientacao ? String(o.orientacao) : '', /* mostra o aviso e NÃO gera ocorrência */
+      aviso: o.aviso ? String(o.aviso) : '',
+      orientacao: o.orientacao ? String(o.orientacao) : '',
       bloqueia: o.bloqueia === true,
       naturezas: natNorm(o),
       pontoAntes: typeof o.pontoAntes === 'boolean' ? o.pontoAntes : undefined
     };
   }
-  return { valor: String(o), rotulo: String(o), texto: undefined, palavrasChave: [], aviso: '', orientacao: '', bloqueia: false, naturezas: [], pontoAntes: undefined };
+  return {
+    valor: String(o), rotulo: String(o), texto: undefined, palavrasChave: [],
+    aviso: '', orientacao: '', bloqueia: false, naturezas: [], pontoAntes: undefined
+  };
 }
 
-/* Índice de tudo o que existe DENTRO de uma categoria: opções (lista/radio/multi) e rótulos/dicas dos campos. */
 function indexarItens(c) {
-  const itens = [];
-  c.campos.forEach(f => {
+  return c.campos.map(f => {
     const base = { campoId: f.id, campoRotulo: f.rotulo || f.id, grupo: f.grupo || '' };
     if (COM_OPCOES.includes(f.tipo)) {
-      f.opcoes.forEach(o => {
+      return f.opcoes.map(o => {
         const op = opcaoNorm(o);
-        itens.push({ ...base, valor: op.valor, rotulo: op.rotulo, campo: false, _n: norm([op.rotulo, op.valor, op.texto, op.palavrasChave.join(' '), op.naturezas.map(n => n.nome).join(' ')].join(' ')), _nr: norm(op.rotulo) });
+        return {
+          ...base,
+          valor: op.valor,
+          rotulo: op.rotulo,
+          campo: false,
+          _n: norm([op.rotulo, op.valor, op.texto, op.palavrasChave.join(' '), op.naturezas.map(n => n.nome).join(' ')].join(' ')),
+          _nr: norm(op.rotulo)
+        };
       });
-    } else {
-      itens.push({ ...base, valor: null, rotulo: f.rotulo || f.id, campo: true, _n: norm([f.rotulo, f.ajuda, f.placeholder, f.grupo].join(' ')), _nr: norm(f.rotulo) });
     }
-  });
-  return itens;
+    return [{
+      ...base,
+      valor: null,
+      rotulo: f.rotulo || f.id,
+      campo: true,
+      _n: norm([f.rotulo, f.ajuda, f.placeholder, f.grupo].join(' ')),
+      _nr: norm(f.rotulo)
+    }];
+  }).flat();
 }
 
 function carregarCategorias() {
   const brutas = Array.isArray(window.COPYCOM_CATEGORIAS) ? window.COPYCOM_CATEGORIAS : [];
   const ids = new Set();
+  const validas = [];
+
   brutas.forEach((c, i) => {
     const probs = [];
     if (!c || typeof c !== 'object') { ERROS.push(`Categoria #${i + 1}: formato inválido.`); return; }
@@ -105,26 +136,35 @@ function carregarCategorias() {
     }
     if (probs.length) { ERROS.push(`Categoria "${c.nome || c.id || '#' + (i + 1)}": ${probs.join('; ')}.`); return; }
     ids.add(c.id);
-    CATS.push({
+    validas.push({
       ...c,
       naturezas: natNorm(c),
-      campos: c.campos.map(f => ({ ...f, naturezas: natNorm(f), opcoes: COM_OPCOES.includes(f.tipo) ? f.opcoes.map(opcaoNorm) : undefined })),
+      campos: c.campos.map(f => ({
+        ...f,
+        naturezas: natNorm(f),
+        opcoes: COM_OPCOES.includes(f.tipo) ? f.opcoes.map(opcaoNorm) : undefined
+      })),
       _nome: norm(c.nome),
       _chaves: (c.palavrasChave || []).map(norm),
       _busca: norm([c.nome, c.descricao, ...(c.palavrasChave || [])].join(' ')),
       _itens: indexarItens(c)
     });
   });
+
+  CATS = validas.sort((a, b) => cmpPt(a.nome, b.nome));
   ERROS.forEach(e => console.warn('[copycom]', e));
 }
 
 /* ===================== 1b. LISTA DE CATEGORIAS (tela inicial) ===================== */
 function renderGradeCategorias() {
-  const box = $('grade-categorias'); box.replaceChildren();
+  const box = $('grade-categorias');
+  box.replaceChildren();
   CATS.forEach(c => {
-    const b = el('button', 'cat-item'); b.type = 'button'; b.dataset.id = c.id;
+    const b = el('button', 'cat-item');
+    b.type = 'button';
+    b.dataset.id = c.id;
     if (c.cor) b.style.setProperty('--cat-cor', c.cor);
-    if (c.descricao) b.title = c.descricao;   /* a descrição só aparece ao passar o mouse */
+    if (c.descricao) b.title = c.descricao;
     const badge = criarBadgeCategoria(c);
     if (badge) b.append(badge);
     b.append(el('span', 'cat-label', c.nome));
@@ -134,18 +174,17 @@ function renderGradeCategorias() {
   $('secao-categorias').classList.toggle('hidden', !CATS.length);
 }
 
-/* Enquanto digita, as categorias que não casam ficam apagadas na grade. */
 function filtrarGrade(ids) {
   document.querySelectorAll('.cat-item').forEach(b => b.classList.toggle('apagado', !!ids && !ids.has(b.dataset.id)));
 }
 
 /* ===================== 2. BUSCA / SUGESTÕES ===================== */
-/* Procura por nome, palavras-chave, descrição E por qualquer opção/campo dentro de cada categoria.
-   Devolve TODAS as categorias que casam, cada uma com os trechos encontrados (hits). */
 function buscar(q) {
-  const t = norm(q); if (!t) return [];
+  const t = norm(q);
+  if (!t) return [];
   const termos = t.split(/\s+/).filter(Boolean);
   const out = [];
+
   CATS.forEach(c => {
     let s = 0, via = 'categoria';
     if (c._nome.startsWith(t)) s = 100;
@@ -153,20 +192,26 @@ function buscar(q) {
     else if (c._chaves.some(k => k.startsWith(t))) s = 70;
     else if (termos.every(x => c._busca.includes(x))) s = 50;
 
-    const hits = c._itens.filter(it => termos.every(x => it._n.includes(x)));
-    /* opções primeiro, campos depois; as que COMEÇAM com o termo sobem */
-    hits.sort((a, b) => (a.campo - b.campo) || ((b._nr.startsWith(t)) - (a._nr.startsWith(t))));
+    const hits = c._itens
+      .filter(it => termos.every(x => it._n.includes(x)))
+      .sort((a, b) => (a.campo - b.campo) || ((b._nr.startsWith(t)) - (a._nr.startsWith(t))));
+
     if (hits.length) {
       const melhor = hits[0].campo ? 25 : (hits[0]._nr.startsWith(t) ? 45 : 40);
       if (!s) { s = melhor; via = 'opcao'; }
-      else s += 1;   /* categoria que casa por nome E por conteúdo fica um pouco acima */
+      else s += 1;
     }
-    if (s) out.push({ c, s, via, hits: hits.map(({ campoId, campoRotulo, valor, rotulo, campo }) => ({ campoId, campoRotulo, valor, rotulo, campo })) });
+    if (s) {
+      out.push({
+        c, s, via,
+        hits: hits.map(({ campoId, campoRotulo, valor, rotulo, campo }) => ({ campoId, campoRotulo, valor, rotulo, campo }))
+      });
+    }
   });
-  return out.sort((a, b) => b.s - a.s || a.c.nome.localeCompare(b.c.nome, 'pt-BR')).slice(0, 60);
+
+  return out.sort((a, b) => b.s - a.s || cmpPt(a.c.nome, b.c.nome)).slice(0, 60);
 }
 
-/* Só pré-marca uma opção quando a busca aponta para UMA opção só (senão fica ambíguo). */
 function hitUnico(r) {
   const ops = r.hits.filter(h => !h.campo);
   return ops.length === 1 ? ops[0] : null;
@@ -176,15 +221,22 @@ function destacar(texto, termos) {
   const frag = document.createDocumentFragment();
   const alvo = norm(texto);
   const marcas = new Array(texto.length).fill(false);
-  /* norm() pode mudar o tamanho (NFD); só destaca quando os tamanhos batem */
   if (alvo.length === texto.length) {
-    termos.forEach(x => { let k = alvo.indexOf(x); while (k >= 0) { for (let m = k; m < k + x.length; m++) marcas[m] = true; k = alvo.indexOf(x, k + x.length); } });
+    termos.forEach(x => {
+      let k = alvo.indexOf(x);
+      while (k >= 0) {
+        for (let m = k; m < k + x.length; m++) marcas[m] = true;
+        k = alvo.indexOf(x, k + x.length);
+      }
+    });
   }
   let i = 0;
   while (i < texto.length) {
-    let j = i; while (j < texto.length && marcas[j] === marcas[i]) j++;
+    let j = i;
+    while (j < texto.length && marcas[j] === marcas[i]) j++;
     const trecho = texto.slice(i, j);
-    if (marcas[i]) { const m = el('mark'); m.textContent = trecho; frag.append(m); } else frag.append(document.createTextNode(trecho));
+    if (marcas[i]) { const m = el('mark'); m.textContent = trecho; frag.append(m); }
+    else frag.append(document.createTextNode(trecho));
     i = j;
   }
   return frag;
@@ -201,22 +253,24 @@ function marcarAtivo(i) {
   ativo = i;
   [...$('sugestoes').children].forEach((li, k) => {
     li.setAttribute('aria-selected', k === i ? 'true' : 'false');
-    if (k === i) { $('busca-categoria').setAttribute('aria-activedescendant', li.id); if (li.scrollIntoView) li.scrollIntoView({ block: 'nearest' }); }
+    if (k === i) {
+      $('busca-categoria').setAttribute('aria-activedescendant', li.id);
+      if (li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
+    }
   });
-}
-
-/* Lista inicial (sem digitar nada) — as primeiras categorias, no mesmo formato de "buscar()". */
-function listaPadrao() {
-  return CATS.slice(0, 8).map(c => ({ c, s: 0, via: 'categoria', hits: [] }));
 }
 
 function mostrarSugestoes() {
   const q = $('busca-categoria').value;
   const ul = $('sugestoes');
   const termos = norm(q).split(/\s+/).filter(Boolean);
-  sugestoes = termos.length ? buscar(q) : listaPadrao();
+  sugestoes = termos.length
+    ? buscar(q)
+    : CATS.slice(0, 8).map(c => ({ c, s: 0, via: 'categoria', hits: [] }));
+
   filtrarGrade(termos.length ? new Set(sugestoes.map(r => r.c.id)) : null);
   ul.replaceChildren();
+
   if (!sugestoes.length) {
     ul.append(el('li', 'vazio', CATS.length ? 'Nada encontrado em nenhuma categoria nem nas opções delas.' : 'Ainda não há categorias cadastradas.'));
     $('resumo-busca').textContent = '';
@@ -233,6 +287,7 @@ function mostrarSugestoes() {
       cab.append(nome);
       li.append(cab);
       if (r.c.descricao) li.title = r.c.descricao;
+
       const mostrar = r.hits.slice(0, 4);
       mostrar.forEach(h => {
         const linha = el('span', 'hit');
@@ -244,11 +299,14 @@ function mostrarSugestoes() {
         }
         li.append(linha);
       });
-      if (r.hits.length > mostrar.length) li.append(el('span', 'hit mais', `+ ${r.hits.length - mostrar.length} opção(ões) com esse termo`));
+      if (r.hits.length > mostrar.length) {
+        li.append(el('span', 'hit mais', `+ ${r.hits.length - mostrar.length} opção(ões) com esse termo`));
+      }
       li.addEventListener('mousedown', e => { e.preventDefault(); abrirCategoria(r.c, hitUnico(r)); });
       ul.append(li);
     });
   }
+
   ul.classList.remove('hidden');
   $('busca-categoria').setAttribute('aria-expanded', 'true');
   marcarAtivo(sugestoes.length ? 0 : -1);
@@ -269,6 +327,32 @@ function temValor(v) {
   if (Array.isArray(v)) return v.length > 0;
   if (typeof v === 'boolean') return v;
   return String(v ?? '').trim() !== '';
+}
+
+function criarOpcoes(f, inputId, tipoInput, onChangeExtra) {
+  const fs = el('fieldset', 'grade');
+  const lg = el('legend');
+  lg.append(document.createTextNode(f.rotulo || f.id));
+  if (f.obrigatorio) { const r = el('span', 'req', '*'); r.setAttribute('aria-hidden', 'true'); lg.append(r); }
+  fs.append(lg);
+  if (f.ajuda) fs.append(el('div', 'ajuda', f.ajuda));
+
+  const inputs = f.opcoes.map((o, i) => {
+    const lab = el('label', 'opcao');
+    const inp = el('input');
+    inp.type = tipoInput;
+    if (tipoInput === 'checkbox' && f.tipo === 'radio') inp.name = inputId;
+    inp.value = o.valor;
+    inp.id = `${inputId}-${i}`;
+    inp.addEventListener('change', () => {
+      if (onChangeExtra) onChangeExtra(inp, inputs);
+      atualizar();
+    });
+    lab.append(inp, document.createTextNode(o.rotulo));
+    fs.append(lab);
+    return inp;
+  });
+  return { fs, inputs };
 }
 
 function criarControle(f) {
@@ -297,38 +381,36 @@ function criarControle(f) {
     c.get = () => inp.value;
     c.set = v => { inp.value = v ?? ''; return true; };
     c.focar = () => inp.focus();
-  }
-
-  else if (f.tipo === 'lista') {
+  } else if (f.tipo === 'lista') {
     const sel = el('select'); sel.id = inputId;
     sel.append(new Option('Selecione...', ''));
     f.opcoes.forEach(o => sel.append(new Option(o.rotulo, o.valor)));
     sel.addEventListener('change', atualizar);
     wrap.append(rotulo('label', inputId)); ajuda(); wrap.append(sel);
     c.get = () => sel.value;
-    c.set = v => { const o = f.opcoes.find(x => x.valor === String(v) || norm(x.rotulo) === norm(v)); sel.value = o ? o.valor : (v === '' || v == null ? '' : sel.value); return !!o || v === '' || v == null; };
+    c.set = v => {
+      const o = f.opcoes.find(x => x.valor === String(v) || norm(x.rotulo) === norm(v));
+      sel.value = o ? o.valor : (v === '' || v == null ? '' : sel.value);
+      return !!o || v === '' || v == null;
+    };
     c.focar = () => sel.focus();
-  }
-
-  else if (f.tipo === 'radio') {
-    const fs = el('fieldset', 'grade'); const lg = rotulo('legend'); fs.append(lg);
-    if (f.ajuda) fs.append(el('div', 'ajuda', f.ajuda));
-    const radios = f.opcoes.map((o, i) => {
-      const lab = el('label', 'opcao'); const r = el('input'); r.type = 'checkbox'; r.name = inputId; r.value = o.valor; r.id = `${inputId}-${i}`;
-      /* Seleção única sem botão "Limpar escolha": clicar na opção ativa desmarca e limpa. */
-      r.addEventListener('change', () => {
-        if (r.checked) radios.forEach(x => { if (x !== r) x.checked = false; });
-        atualizar();
-      });
-      lab.append(r, document.createTextNode(o.rotulo)); fs.append(lab); return r;
+  } else if (f.tipo === 'radio') {
+    const { fs, inputs: radios } = criarOpcoes(f, inputId, 'checkbox', (r, all) => {
+      if (r.checked) all.forEach(x => { if (x !== r) x.checked = false; });
     });
     wrap.append(fs);
     c.get = () => (radios.find(r => r.checked) || {}).value || '';
-    c.set = v => { let ok = v === '' || v == null; radios.forEach((r, i) => { const o = f.opcoes[i]; r.checked = (o.valor === String(v) || norm(o.rotulo) === norm(v)); if (r.checked) ok = true; }); return ok; };
+    c.set = v => {
+      let ok = v === '' || v == null;
+      radios.forEach((r, i) => {
+        const o = f.opcoes[i];
+        r.checked = (o.valor === String(v) || norm(o.rotulo) === norm(v));
+        if (r.checked) ok = true;
+      });
+      return ok;
+    };
     c.focar = () => radios[0].focus();
-  }
-
-  else if (f.tipo === 'checkbox') {
+  } else if (f.tipo === 'checkbox') {
     const lab = el('label', 'opcao'); const cb = el('input'); cb.type = 'checkbox'; cb.id = inputId;
     cb.addEventListener('change', atualizar);
     lab.append(cb, document.createTextNode(f.rotulo || f.id));
@@ -337,21 +419,16 @@ function criarControle(f) {
     c.get = () => cb.checked;
     c.set = v => { cb.checked = (v === true || ['sim', 'true', '1', 'x'].includes(norm(v))); return true; };
     c.focar = () => cb.focus();
-  }
-
-  else if (f.tipo === 'multi') {
-    const fs = el('fieldset', 'grade'); fs.append(rotulo('legend'));
-    if (f.ajuda) fs.append(el('div', 'ajuda', f.ajuda));
-    const cbs = f.opcoes.map((o, i) => {
-      const lab = el('label', 'opcao'); const cb = el('input'); cb.type = 'checkbox'; cb.value = o.valor; cb.id = `${inputId}-${i}`;
-      cb.addEventListener('change', atualizar); lab.append(cb, document.createTextNode(o.rotulo)); fs.append(lab); return cb;
-    });
+  } else if (f.tipo === 'multi') {
+    const { fs, inputs: cbs } = criarOpcoes(f, inputId, 'checkbox');
     wrap.append(fs);
     c.get = () => cbs.filter(x => x.checked).map(x => x.value);
     c.set = v => {
       const lista = Array.isArray(v) ? v : String(v ?? '').split(/[,;]+/);
       const alvos = lista.map(x => norm(x)).filter(Boolean);
-      cbs.forEach((cb, i) => { cb.checked = alvos.includes(norm(f.opcoes[i].valor)) || alvos.includes(norm(f.opcoes[i].rotulo)); });
+      cbs.forEach((cb, i) => {
+        cb.checked = alvos.includes(norm(f.opcoes[i].valor)) || alvos.includes(norm(f.opcoes[i].rotulo));
+      });
       return true;
     };
     c.focar = () => cbs[0].focus();
@@ -375,7 +452,6 @@ function montarFormulario(cat) {
     grupoAnt = g;
     box.append(c.wrap);
   });
-  /* ordem do texto: lista "ordem" primeiro; o resto por prioridade (ou posição) */
   const pos = new Map(controles.map((c, i) => [c.f.id, i]));
   const lista = Array.isArray(cat.ordem) ? cat.ordem : [];
   ordenados = [...controles].sort((a, b) => {
@@ -410,14 +486,17 @@ function calcularVisibilidade() {
       const pai = porId.get(r.campo);
       ok = !!pai && vis(pai, [...pilha, c]) && condicaoOk(r, pai);
     }
-    memo.set(c, ok); return ok;
+    memo.set(c, ok);
+    return ok;
   };
   controles.forEach(c => { c.visivel = vis(c); c.wrap.classList.toggle('hidden', !c.visivel); });
-  /* esconde título de grupo sem nenhum campo visível */
   controles.forEach((c, i) => {
     if (!c.titulo) return;
     let k = i, algum = false;
-    while (k < controles.length && (k === i || !controles[k].titulo)) { if (controles[k].visivel) algum = true; k++; }
+    while (k < controles.length && (k === i || !controles[k].titulo)) {
+      if (controles[k].visivel) algum = true;
+      k++;
+    }
     c.titulo.classList.toggle('hidden', !algum);
   });
 }
@@ -425,12 +504,12 @@ function calcularVisibilidade() {
 /* ===================== 5. GERAÇÃO DO TEXTO ===================== */
 function juntar(itens) {
   if (itens.length <= 1) return itens[0] || '';
-  return itens.slice(0, -1).join(', ') + ' e ' + itens[itens.length - 1];
+  return `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;
 }
 
 function valorExibicao(c) {
   const f = c.f, v = c.get();
-  if (f.tipo === 'lista' || f.tipo === 'radio') { const o = f.opcoes.find(x => x.valor === v); return o ? o.rotulo : ''; }
+  if (f.tipo === 'lista' || f.tipo === 'radio') return (f.opcoes.find(x => x.valor === v) || {}).rotulo || '';
   if (f.tipo === 'multi') return juntar(f.opcoes.filter(o => v.includes(o.valor)).map(o => o.rotulo));
   if (f.tipo === 'checkbox') return v ? 'Sim' : '';
   if (f.tipo === 'data') { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; }
@@ -441,44 +520,48 @@ function numeroDe(c) {
   const v = c.get();
   if (Array.isArray(v)) return v.length;
   const n = Number(v);
-  return v !== '' && !isNaN(n) ? n : NaN;
+  return v !== '' && !Number.isNaN(n) ? n : NaN;
 }
 
 function aplicarModelo(tpl, ctx, local) {
   return String(tpl).replace(/\{([\w.-]+)(?:\|([^|}]*)\|([^}]*))?\}/g, (_, chave, sing, plur) => {
     const alvo = chave === 'valor' ? local : ctx[chave];
     if (!alvo) return '';
-    if (sing !== undefined) return alvo.num === 1 ? sing : plur;
-    return alvo.txt;
+    return sing !== undefined ? (alvo.num === 1 ? sing : plur) : alvo.txt;
   });
 }
 
-function higiene(t) {
-  return t.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([,.;:!?])/g, '$1').replace(/[ \t]+\n/g, '\n').trim();
-}
+const higiene = t => t.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([,.;:!?])/g, '$1').replace(/[ \t]+\n/g, '\n').trim();
 
 function pecaDoCampo(c, ctx) {
   const f = c.f, v = c.get();
   const local = { txt: valorExibicao(c), num: numeroDe(c) };
   let tpl;
   switch (f.tipo) {
-    case 'checkbox': tpl = v ? f.texto : f.textoNao; if (tpl === undefined) return ''; break;
+    case 'checkbox':
+      tpl = v ? f.texto : f.textoNao;
+      if (tpl === undefined) return '';
+      break;
     case 'numero':
       if (!temValor(v)) return '';
-      tpl = (Number(v) === 0 && f.textoZero !== undefined) ? f.textoZero : (f.texto ?? '{valor}'); break;
-    case 'lista': case 'radio': {
-      const o = f.opcoes.find(x => x.valor === v); if (!o) return '';
-      /* Se o campo tem "texto" com {valor}, o texto da opção entra no lugar de {valor}.
-         Sem isso, o texto da opção vale sozinho (comportamento antigo). */
+      tpl = (Number(v) === 0 && f.textoZero !== undefined) ? f.textoZero : (f.texto ?? '{valor}');
+      break;
+    case 'lista':
+    case 'radio': {
+      const o = f.opcoes.find(x => x.valor === v);
+      if (!o) return '';
       if (o.texto !== undefined && f.texto !== undefined && /\{valor[|}]/.test(f.texto)) {
-        local.txt = higiene(aplicarModelo(o.texto, ctx, local)); tpl = f.texto;
+        local.txt = higiene(aplicarModelo(o.texto, ctx, local));
+        tpl = f.texto;
       } else tpl = o.texto ?? f.texto ?? '{valor}';
       break;
     }
     case 'multi': {
-      const sel = f.opcoes.filter(o => v.includes(o.valor)); if (!sel.length) return '';
+      const sel = f.opcoes.filter(o => v.includes(o.valor));
+      if (!sel.length) return '';
       local.txt = juntar(sel.map(o => higiene(aplicarModelo(o.texto ?? o.rotulo, ctx, local))));
-      tpl = f.texto ?? '{valor}'; break;
+      tpl = f.texto ?? '{valor}';
+      break;
     }
     default:
       if (!temValor(v)) return '';
@@ -487,21 +570,11 @@ function pecaDoCampo(c, ctx) {
   return higiene(aplicarModelo(tpl, ctx, local));
 }
 
-/* O trecho deste campo começa depois de um "."? Vale "pontoAntes" da opção escolhida (lista/radio/multi)
-   e, se a opção não definir, o "pontoAntes" do campo. */
 function pontoDoCampo(c) {
-  const f = c.f, v = c.get();
-  if (COM_OPCOES.includes(f.tipo)) {
-    const marcadas = f.opcoes.filter(o => Array.isArray(v) ? v.includes(o.valor) : o.valor === v);
-    const def = marcadas.find(o => typeof o.pontoAntes === 'boolean');
-    if (def) return def.pontoAntes;
-  }
-  return f.pontoAntes === true;
+  const marcadas = opcoesMarcadasDoControle(c);
+  const def = marcadas.find(o => typeof o.pontoAntes === 'boolean');
+  return def ? def.pontoAntes : c.f.pontoAntes === true;
 }
-
-/* Acabamento do texto gerado: CAIXA ALTA, nenhum "." no meio e UM único "." no final.
-   Ponto entre números vira vírgula (2.5 -> 2,5) e separador de milhar some (1.000 -> 1000). */
-const PONTO = '\uE000';   /* marca interna de "ponto de separação" (pontoAntes) — vira "." no fim do acabamento */
 
 function finalizar(t) {
   if (!t) return '';
@@ -518,39 +591,39 @@ function finalizar(t) {
     .trim()
     .replace(/^\uE000+/, '')
     .replace(/[\s,;:\-\u2013\u2014\uE000]+$/, '');
-  return t ? t.toLocaleUpperCase('pt-BR').replace(/\uE000/g, '.') + '.' : '';
+  return t ? `${t.toLocaleUpperCase('pt-BR').replace(/\uE000/g, '.')}.` : '';
 }
 
 function gerarTexto() {
   const ctx = {};
   controles.forEach(c => { if (c.visivel) ctx[c.f.id] = { txt: valorExibicao(c), num: numeroDe(c) }; });
-  const pecas = ordenados.filter(c => c.visivel).map(c => ({ txt: pecaDoCampo(c, ctx), ponto: pontoDoCampo(c) })).filter(p => p.txt);
+  const pecas = ordenados
+    .filter(c => c.visivel)
+    .map(c => ({ txt: pecaDoCampo(c, ctx), ponto: pontoDoCampo(c) }))
+    .filter(p => p.txt);
   if (!pecas.length) return '';
+
   const sep = catAtual.separador ?? ' ';
   const partes = [];
   if (catAtual.prefixo) partes.push({ txt: higiene(aplicarModelo(catAtual.prefixo, ctx, { txt: '', num: NaN })), ponto: false });
   partes.push(...pecas);
   if (catAtual.sufixo) partes.push({ txt: higiene(aplicarModelo(catAtual.sufixo, ctx, { txt: '', num: NaN })), ponto: false });
-  /* "pontoAntes": o trecho vem separado do anterior por "." (ex.: "... FÉ. PEDE ANONIMATO.") */
-  const texto = partes.filter(p => p.txt).reduce((acc, p, i) => i === 0 ? p.txt : acc + (p.ponto ? PONTO : '') + sep + p.txt, '');
+
+  const texto = partes
+    .filter(p => p.txt)
+    .reduce((acc, p, i) => (i === 0 ? p.txt : `${acc}${p.ponto ? PONTO : ''}${sep}${p.txt}`), '');
   return finalizar(texto);
 }
 
-function pendentes() {
-  return controles.filter(c => c.visivel && c.f.obrigatorio && !temValor(c.get())).map(c => c.f.rotulo || c.f.id);
-}
+const pendentes = () => controles.filter(c => c.visivel && c.f.obrigatorio && !temValor(c.get())).map(c => c.f.rotulo || c.f.id);
 
-/* Opções marcadas (visíveis) que têm "aviso" ou "orientacao" no categorias.js */
 function opcoesComAviso() {
   const out = [];
   controles.forEach(c => {
-    if (!c.visivel || !c.f.opcoes) return;
-    const v = c.get();
-    const marcadas = Array.isArray(v) ? v : [v];
-    c.f.opcoes.forEach(o => {
+    if (!c.visivel) return;
+    opcoesMarcadasDoControle(c).forEach(o => {
       const msg = o.orientacao || o.aviso;
-      if (!msg || !marcadas.includes(o.valor)) return;
-      out.push({ rotulo: o.rotulo, msg, bloqueia: !!o.orientacao || o.bloqueia });
+      if (msg) out.push({ rotulo: o.rotulo, msg, bloqueia: !!o.orientacao || o.bloqueia });
     });
   });
   return out;
@@ -568,7 +641,6 @@ function mostrarAvisosOpcoes(alertas) {
   });
 }
 
-/* Naturezas vinculadas: da categoria, dos campos preenchidos e das opções marcadas (sem repetir). */
 function coletarNaturezas() {
   const mapa = new Map();
   const add = (n, origem) => {
@@ -580,10 +652,9 @@ function coletarNaturezas() {
   catAtual.naturezas.forEach(n => add(n, ''));
   controles.forEach(c => {
     if (!c.visivel) return;
-    const f = c.f, v = c.get();
-    if (temValor(v)) f.naturezas.forEach(n => add(n, ''));
-    if (COM_OPCOES.includes(f.tipo)) {
-      f.opcoes.forEach(o => { if (Array.isArray(v) ? v.includes(o.valor) : v === o.valor) o.naturezas.forEach(n => add(n, o.rotulo)); });
+    if (temValor(c.get())) c.f.naturezas.forEach(n => add(n, ''));
+    if (COM_OPCOES.includes(c.f.tipo)) {
+      opcoesMarcadasDoControle(c).forEach(o => o.naturezas.forEach(n => add(n, o.rotulo)));
     }
   });
   return [...mapa.values()];
@@ -609,34 +680,39 @@ function mostrarNaturezas(lista) {
     if (n.codigo) b.append(el('span', 'nat-cod', n.codigo));
     b.addEventListener('click', () => copiarTexto(n.codigo ? `${n.codigo} - ${n.nome}` : n.nome, 'Natureza copiada!'));
     li.append(b);
-    if (n.origens.length) li.append(el('span', 'nat-via', 'via ' + n.origens.join(', ')));
+    if (n.origens.length) li.append(el('span', 'nat-via', `via ${n.origens.join(', ')}`));
     ul.append(li);
   });
 }
 
-const PLACEHOLDER_SAIDA = $('saida').placeholder;
-
 function atualizar() {
   if (!catAtual) return;
   calcularVisibilidade();
+
   const alertas = opcoesComAviso();
   const bloqueado = alertas.some(a => a.bloqueia);
   mostrarAvisosOpcoes(alertas);
+
   const texto = bloqueado ? '' : gerarTexto();
   const saida = $('saida');
   if (saida.value !== texto) saida.value = texto;
   saida.readOnly = bloqueado;
   saida.placeholder = bloqueado ? 'NÃO GERAMOS OCORRÊNCIA PARA ESTA OPÇÃO — SIGA A ORIENTAÇÃO ACIMA.' : PLACEHOLDER_SAIDA;
+
   const pend = bloqueado ? [] : pendentes();
   const st = $('status');
   st.className = 'status' + (bloqueado || pend.length ? ' pend' : (texto ? ' ok' : ''));
-  st.textContent = bloqueado ? 'Sem ocorrência: siga a orientação acima.' : (pend.length ? `Faltam: ${pend.join(', ')}` : (texto ? `Texto pronto · ${texto.length} caracteres` : ''));
+  st.textContent = bloqueado
+    ? 'Sem ocorrência: siga a orientação acima.'
+    : (pend.length ? `Faltam: ${pend.join(', ')}` : (texto ? `Texto pronto · ${texto.length} caracteres` : ''));
+
   mostrarNaturezas(bloqueado || !texto ? [] : coletarNaturezas());
-  controles.forEach(c => {   /* feedback visual por campo: verde = preenchido, âmbar = obrigatório faltando */
+  controles.forEach(c => {
     const cheio = temValor(c.get());
     c.wrap.classList.toggle('preenchido', cheio);
     c.wrap.classList.toggle('pendente', !!c.f.obrigatorio && !cheio);
   });
+
   $('btn-copiar').disabled = !texto;
   document.dispatchEvent(new CustomEvent('copycom:change', { detail: { categoria: catAtual.id, texto } }));
 }
@@ -645,8 +721,7 @@ function atualizar() {
 function abrirCategoria(c, hit) {
   fecharSugestoes();
   catAtual = c;
-  const pagina = document.querySelector('main');
-  pagina.dataset.tela = 'gerador';
+  document.querySelector('main').dataset.tela = 'gerador';
 
   const geradorTela = $('tela-gerador');
   if (c.cor) geradorTela.style.setProperty('--cat-cor', c.cor);
@@ -658,13 +733,12 @@ function abrirCategoria(c, hit) {
   if (badge) titulo.append(badge);
   titulo.append(document.createTextNode(c.nome));
 
-  /* Categoria "só orientação" (ex.: Acidente de Trânsito → transferir para o ramal):
-     mostra um card de aviso e, se não tiver nenhum campo, nem abre Opções/Texto gerado. */
   $('aviso-opcoes').replaceChildren();
   mostrarNaturezas([]);
   $('saida').readOnly = false;
   $('aviso-orientacao').classList.toggle('hidden', !c.orientacao);
   if (c.orientacao) $('aviso-orientacao').textContent = c.orientacao;
+
   const semCampos = !c.campos.length;
   $('card-campos').classList.toggle('hidden', semCampos);
   $('card-saida').classList.toggle('hidden', semCampos);
@@ -674,12 +748,15 @@ function abrirCategoria(c, hit) {
     const ctrl = controles.find(x => x.f.id === hit.campoId);
     if (ctrl) ctrl.set(ctrl.f.tipo === 'multi' ? [hit.valor] : hit.valor);
   }
+
   $('tela-inicio').classList.add('hidden');
   geradorTela.classList.remove('hidden');
   if (semCampos) { $('saida').value = ''; $('status').textContent = ''; $('status').className = 'status'; }
   else atualizar();
+
   window.scrollTo(0, 0);
-  const prim = controles.find(x => x.visivel && x.focar); if (prim) prim.focar();
+  const prim = controles.find(x => x.visivel && x.focar);
+  if (prim) prim.focar();
 }
 
 function limparTudo() {
@@ -703,10 +780,10 @@ function limparTudo() {
 function limparCampos() {
   controles.forEach(c => c.reset());
   atualizar();
-  const prim = controles.find(x => x.visivel && x.focar); if (prim) prim.focar();
+  const prim = controles.find(x => x.visivel && x.focar);
+  if (prim) prim.focar();
 }
 
-let toastTimer;
 function aviso(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 2200);
@@ -719,7 +796,8 @@ async function copiar() {
     await navigator.clipboard.writeText(texto);
   } catch (_) {
     const s = $('saida'); s.focus(); s.select();
-    try { if (!document.execCommand('copy')) throw 0; } catch (__) { aviso('Não foi possível copiar. Selecione o texto e use Ctrl+C.'); return false; }
+    try { if (!document.execCommand('copy')) throw 0; }
+    catch (__) { aviso('Não foi possível copiar. Selecione o texto e use Ctrl+C.'); return false; }
   }
   aviso('Texto copiado!');
   const bc = $('btn-copiar'); bc.classList.add('copiado'); setTimeout(() => bc.classList.remove('copiado'), 1600);
@@ -729,7 +807,6 @@ async function copiar() {
 $('btn-limpar').addEventListener('click', limparTudo);
 $('btn-voltar').addEventListener('click', limparTudo);
 
-/* Tamanho do texto (A− / A+): é a única coisa que fica salva no navegador. */
 let escala = 1;
 function aplicarEscala(n) {
   escala = Math.min(1.4, Math.max(0.9, Math.round(n * 100) / 100));
@@ -740,11 +817,11 @@ try { const salvo = parseFloat(localStorage.getItem('copycom_fs')); if (salvo) a
 $('btn-fonte-menos').addEventListener('click', () => aplicarEscala(escala - 0.05));
 $('btn-fonte-mais').addEventListener('click', () => aplicarEscala(escala + 0.05));
 
-/* O card do texto gerado "gruda" logo abaixo do header compartilhado, seja qual for a altura dele. */
 const hdr = $('app-header');
-if (hdr && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--hdr', hdr.offsetHeight + 'px')).observe(hdr);
+if (hdr && window.ResizeObserver) {
+  new ResizeObserver(() => document.documentElement.style.setProperty('--hdr', `${hdr.offsetHeight}px`)).observe(hdr);
+}
 
-/* Atalhos:  /  vai para a busca  ·  Ctrl+Enter copia o texto */
 document.addEventListener('keydown', e => {
   const t = e.target, digitando = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable;
   if (e.key === '/' && !digitando && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -756,22 +833,15 @@ document.addEventListener('keydown', e => {
 $('btn-limpar-campos').addEventListener('click', limparCampos);
 $('btn-copiar').addEventListener('click', copiar);
 $('saida').addEventListener('input', () => { $('btn-copiar').disabled = !$('saida').value; });
-
-/* Atualizar/voltar pelo histórico sempre começa do zero */
 window.addEventListener('pageshow', e => { if (e.persisted) limparTudo(); });
 
-/* O tema (claro/escuro) é controlado pelo header compartilhado (/shared/header.js, chave "copom_theme"). */
-
 /* ===================== 7. PONTE PARA A CAPI ===================== */
-/* Duas formas de a extensão interagir com esta página:
-   (a) window.copycom.*  — funções diretas (se o script rodar no mesmo "mundo" da página);
-   (b) window.postMessage({source:'capi', id, type:'copycom.xxx', ...}) — funciona de qualquer
-       content script. A resposta volta como {source:'copycom', id, ok, data|error}.
-   Documentação completa no README.md. */
 const API = {
   listarCategorias: () => CATS.map(c => ({ id: c.id, nome: c.nome, descricao: c.descricao || '', palavrasChave: c.palavrasChave || [] })),
 
   estado() {
+    const alertas = catAtual ? opcoesComAviso() : [];
+    const semOcorrencia = alertas.some(x => x.bloqueia);
     return {
       tela: catAtual ? 'gerador' : 'inicio',
       categoria: catAtual ? { id: catAtual.id, nome: catAtual.nome } : null,
@@ -780,9 +850,9 @@ const API = {
         valor: c.get(), opcoes: c.f.opcoes ? c.f.opcoes.map(o => ({ valor: o.valor, rotulo: o.rotulo })) : undefined
       })),
       pendentes: catAtual ? pendentes() : [],
-      avisos: catAtual ? opcoesComAviso() : [],
-      semOcorrencia: catAtual ? opcoesComAviso().some(x => x.bloqueia) : false,
-      naturezas: catAtual && !opcoesComAviso().some(x => x.bloqueia) ? coletarNaturezas().map(n => ({ nome: n.nome, codigo: n.codigo, origens: n.origens })) : [],
+      avisos: alertas,
+      semOcorrencia,
+      naturezas: (catAtual && !semOcorrencia) ? coletarNaturezas().map(n => ({ nome: n.nome, codigo: n.codigo, origens: n.origens })) : [],
       texto: $('saida').value
     };
   },
@@ -822,7 +892,7 @@ const API = {
 window.copycom = Object.freeze(API);
 
 window.addEventListener('message', async e => {
-  if (e.source !== window) return;   /* só aceita mensagens vindas desta mesma janela (content script da CAPI) */
+  if (e.source !== window) return;
   const m = e.data;
   if (!m || m.source !== 'capi' || typeof m.type !== 'string' || !m.type.startsWith('copycom.')) return;
   let data, ok = true, error;
