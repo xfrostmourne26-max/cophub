@@ -25,6 +25,15 @@ function el(tag, cls, texto) {
   return e;
 }
 
+function criarBadgeCategoria(c) {
+  if (!c.icone) return null;
+  const badge = el('span', 'cat-badge');
+  badge.setAttribute('aria-hidden', 'true');
+  if (c.cor) badge.style.setProperty('--cat-cor', c.cor);
+  badge.append(el('i', c.icone));
+  return badge;
+}
+
 /* ===================== 1. CARREGAR E VALIDAR categorias.js ===================== */
 /* "natureza" / "naturezas": texto, { nome, codigo } ou lista deles  ->  [{ nome, codigo }] */
 function natNorm(x) {
@@ -109,30 +118,16 @@ function carregarCategorias() {
   ERROS.forEach(e => console.warn('[copycom]', e));
 }
 
-/* ===================== 1b. GRADE DE CATEGORIAS (tela inicial) ===================== */
-/* Ícone: use  icone: 'fa-hand-fist'  na categoria; sem isso, procura uma palavra no "id". */
-const ICONES = [['acidente', 'fa-car-burst'], ['sossego', 'fa-volume-high'], ['lesao', 'fa-hand-fist'], ['ameaca', 'fa-triangle-exclamation'],
-  ['vias-de-fato', 'fa-hand'], ['desaparec', 'fa-person-circle-question'], ['apoio', 'fa-handshake-angle'], ['animal-solto', 'fa-horse'],
-  ['maus-tratos', 'fa-paw'], ['furto', 'fa-mask'], ['obsceno', 'fa-eye-slash'], ['abandono', 'fa-baby'], ['disparo', 'fa-gun'],
-  ['suspeit', 'fa-user-secret'], ['droga', 'fa-pills']];
-
-function iconeDe(c) {
-  if (c.icone && /^fa-[a-z0-9-]+$/.test(c.icone)) return c.icone;
-  const hit = ICONES.find(([k]) => c.id.includes(k));
-  return hit ? hit[1] : (c.campos.length ? 'fa-file-pen' : 'fa-circle-info');
-}
-
-const matiz = i => (i * 47) % 360;   /* cada categoria ganha uma cor própria, só para facilitar a leitura */
-
+/* ===================== 1b. LISTA DE CATEGORIAS (tela inicial) ===================== */
 function renderGradeCategorias() {
   const box = $('grade-categorias'); box.replaceChildren();
-  CATS.forEach((c, i) => {
-    const b = el('button', 'cat-card'); b.type = 'button'; b.dataset.id = c.id;
-    b.style.setProperty('--h', matiz(i)); b.style.setProperty('--i', i);
-    const ic = el('span', 'cat-icone'); ic.append(el('i', 'fa-solid ' + iconeDe(c)));
-    const tx = el('span', 'cat-texto'); tx.append(el('b', '', c.nome));
-    if (c.descricao) tx.append(el('small', '', c.descricao));
-    b.append(ic, tx, el('span', 'cat-meta', c.campos.length ? `${c.campos.length} campos` : 'Só orientação'));
+  CATS.forEach(c => {
+    const b = el('button', 'cat-item'); b.type = 'button'; b.dataset.id = c.id;
+    if (c.cor) b.style.setProperty('--cat-cor', c.cor);
+    if (c.descricao) b.title = c.descricao;   /* a descrição só aparece ao passar o mouse */
+    const badge = criarBadgeCategoria(c);
+    if (badge) b.append(badge);
+    b.append(el('span', 'cat-label', c.nome));
     b.addEventListener('click', () => abrirCategoria(c));
     box.append(b);
   });
@@ -141,7 +136,7 @@ function renderGradeCategorias() {
 
 /* Enquanto digita, as categorias que não casam ficam apagadas na grade. */
 function filtrarGrade(ids) {
-  document.querySelectorAll('.cat-card').forEach(b => b.classList.toggle('apagado', !!ids && !ids.has(b.dataset.id)));
+  document.querySelectorAll('.cat-item').forEach(b => b.classList.toggle('apagado', !!ids && !ids.has(b.dataset.id)));
 }
 
 /* ===================== 2. BUSCA / SUGESTÕES ===================== */
@@ -231,8 +226,13 @@ function mostrarSugestoes() {
       : '';
     sugestoes.forEach((r, i) => {
       const li = el('li'); li.id = `sug-${i}`; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
-      const nome = el('b'); nome.append(destacar(r.c.nome, termos)); li.append(nome);
-      if (r.c.descricao) li.append(el('span', '', r.c.descricao));
+      const cab = el('div', 'sug-cab');
+      const badge = criarBadgeCategoria(r.c);
+      if (badge) cab.append(badge);
+      const nome = el('b'); nome.append(destacar(r.c.nome, termos));
+      cab.append(nome);
+      li.append(cab);
+      if (r.c.descricao) li.title = r.c.descricao;
       const mostrar = r.hits.slice(0, 4);
       mostrar.forEach(h => {
         const linha = el('span', 'hit');
@@ -311,15 +311,18 @@ function criarControle(f) {
   }
 
   else if (f.tipo === 'radio') {
-    const fs = el('fieldset'); const lg = rotulo('legend'); fs.append(lg);
+    const fs = el('fieldset', 'grade'); const lg = rotulo('legend'); fs.append(lg);
     if (f.ajuda) fs.append(el('div', 'ajuda', f.ajuda));
     const radios = f.opcoes.map((o, i) => {
-      const lab = el('label', 'opcao'); const r = el('input'); r.type = 'radio'; r.name = inputId; r.value = o.valor; r.id = `${inputId}-${i}`;
-      r.addEventListener('change', atualizar); lab.append(r, document.createTextNode(o.rotulo)); fs.append(lab); return r;
+      const lab = el('label', 'opcao'); const r = el('input'); r.type = 'checkbox'; r.name = inputId; r.value = o.valor; r.id = `${inputId}-${i}`;
+      /* Seleção única sem botão "Limpar escolha": clicar na opção ativa desmarca e limpa. */
+      r.addEventListener('change', () => {
+        if (r.checked) radios.forEach(x => { if (x !== r) x.checked = false; });
+        atualizar();
+      });
+      lab.append(r, document.createTextNode(o.rotulo)); fs.append(lab); return r;
     });
-    const lim = el('button', 'btn-link', 'limpar escolha'); lim.type = 'button';
-    lim.addEventListener('click', () => { radios.forEach(r => r.checked = false); atualizar(); });
-    fs.append(lim); wrap.append(fs);
+    wrap.append(fs);
     c.get = () => (radios.find(r => r.checked) || {}).value || '';
     c.set = v => { let ok = v === '' || v == null; radios.forEach((r, i) => { const o = f.opcoes[i]; r.checked = (o.valor === String(v) || norm(o.rotulo) === norm(v)); if (r.checked) ok = true; }); return ok; };
     c.focar = () => radios[0].focus();
@@ -498,7 +501,7 @@ function pontoDoCampo(c) {
 
 /* Acabamento do texto gerado: CAIXA ALTA, nenhum "." no meio e UM único "." no final.
    Ponto entre números vira vírgula (2.5 -> 2,5) e separador de milhar some (1.000 -> 1000). */
-const PONTO = '\uE000';   /* marca interna de \"ponto de separação\" (pontoAntes) — vira \".\" no fim do acabamento */
+const PONTO = '\uE000';   /* marca interna de "ponto de separação" (pontoAntes) — vira "." no fim do acabamento */
 
 function finalizar(t) {
   if (!t) return '';
@@ -634,12 +637,6 @@ function atualizar() {
     c.wrap.classList.toggle('preenchido', cheio);
     c.wrap.classList.toggle('pendente', !!c.f.obrigatorio && !cheio);
   });
-  const obrig = controles.filter(c => c.visivel && c.f.obrigatorio);
-  const feitos = obrig.filter(c => temValor(c.get())).length;
-  const pct = bloqueado ? 0 : (obrig.length ? Math.round(feitos / obrig.length * 100) : (texto ? 100 : 0));
-  $('progresso-barra').style.width = pct + '%';
-  $('progresso').classList.toggle('completo', !bloqueado && !!texto && pct === 100);
-  $('progresso-txt').textContent = bloqueado ? '' : (obrig.length ? `${feitos}/${obrig.length} obrigatórios` : '');
   $('btn-copiar').disabled = !texto;
   document.dispatchEvent(new CustomEvent('copycom:change', { detail: { categoria: catAtual.id, texto } }));
 }
@@ -650,10 +647,16 @@ function abrirCategoria(c, hit) {
   catAtual = c;
   const pagina = document.querySelector('main');
   pagina.dataset.tela = 'gerador';
-  pagina.style.setProperty('--h', matiz(CATS.indexOf(c)));
-  $('cat-nome').textContent = c.nome;
-  $('cat-desc').textContent = c.descricao || '';
-  $('cat-desc').classList.toggle('hidden', !c.descricao);
+
+  const geradorTela = $('tela-gerador');
+  if (c.cor) geradorTela.style.setProperty('--cat-cor', c.cor);
+  else geradorTela.style.removeProperty('--cat-cor');
+
+  const titulo = $('cat-nome');
+  titulo.replaceChildren();
+  const badge = criarBadgeCategoria(c);
+  if (badge) titulo.append(badge);
+  titulo.append(document.createTextNode(c.nome));
 
   /* Categoria "só orientação" (ex.: Acidente de Trânsito → transferir para o ramal):
      mostra um card de aviso e, se não tiver nenhum campo, nem abre Opções/Texto gerado. */
@@ -672,7 +675,7 @@ function abrirCategoria(c, hit) {
     if (ctrl) ctrl.set(ctrl.f.tipo === 'multi' ? [hit.valor] : hit.valor);
   }
   $('tela-inicio').classList.add('hidden');
-  $('tela-gerador').classList.remove('hidden');
+  geradorTela.classList.remove('hidden');
   if (semCampos) { $('saida').value = ''; $('status').textContent = ''; $('status').className = 'status'; }
   else atualizar();
   window.scrollTo(0, 0);
@@ -682,6 +685,7 @@ function abrirCategoria(c, hit) {
 function limparTudo() {
   catAtual = null; controles = []; ordenados = [];
   document.querySelector('main').dataset.tela = 'inicio';
+  $('tela-gerador').style.removeProperty('--cat-cor');
   filtrarGrade(null);
   $('campos').replaceChildren();
   $('aviso-opcoes').replaceChildren();
@@ -842,7 +846,7 @@ window.addEventListener('message', async e => {
 carregarCategorias();
 renderGradeCategorias();
 $('contagem').textContent = CATS.length
-  ? `${CATS.length} categoria${CATS.length === 1 ? '' : 's'} cadastrada${CATS.length === 1 ? '' : 's'}.`
+  ? String(CATS.length)
   : 'Ainda não há categorias cadastradas. Adicione em categorias.js (veja o README).';
 if (ERROS.length) {
   const av = $('avisos'); av.classList.remove('hidden');

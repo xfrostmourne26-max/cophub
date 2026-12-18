@@ -18,7 +18,7 @@
        ...BLOCO.local(),          // tipo de local + "onde" + nome do estabelecimento (condicional)
        BLOCO.recorrente(),        // "INFORMA SER RECORRENTE"
        BLOCO.solicitacao()        // pede apoio / anonimato / representar
-     ], { palavrasChave: ['palavra', 'outra'], natureza: NAT.ameaca })
+     ], { icone: 'fa-solid fa-file-lines', cor: '#3b82f6', palavrasChave: ['palavra', 'outra'], natureza: NAT.ameaca })
 
    ATALHOS (todos opcionais, dá para misturar com objetos normais { id, tipo, ... }):
      categoria(nome, descricao, campos, extras)   -> o "id" sai do nome (ou passe { id: '...' } nos extras)
@@ -82,9 +82,14 @@ const area     = (id, rotulo, extra = {}) => ({ id, tipo: 'area', rotulo, ...ext
 const numero   = (id, rotulo, extra = {}) => ({ id, tipo: 'numero', rotulo, ...extra });
 const checkbox = (id, rotulo, extra = {}) => ({ id, tipo: 'checkbox', rotulo, ...extra });
 
-const categoria = (nome, descricao, campos, extra = {}) => ({ id: slug(nome), nome, descricao, separador: ' ', campos, ...extra });
+const categoria = (nome, descricao, campos, extra = {}) => ({
+  id: slug(nome), nome, descricao, separador: ' ',
+  icone: 'fa-solid fa-file-lines', cor: '#64748b',
+  campos, ...extra
+});
 const orientar = (nome, orientacao, palavrasChave = [], extra = {}) => ({
   id: slug(nome), nome, descricao: 'Não é atendimento nosso — oriente o solicitante e transfira a ligação.',
+  icone: 'fa-solid fa-circle-info', cor: '#d97706',
   palavrasChave, orientacao, campos: [], ...extra
 });
 
@@ -174,7 +179,7 @@ return [
   /* ---------- Só orientação (não atendemos: orienta e transfere) ---------- */
   orientar('Acidente de Trânsito (orientar e transferir)', 'Oriente e transfira para o "96190".',
     ['acidente de transito', 'acidente transito', 'batida', 'colisao', 'capotamento', 'atropelamento'],
-    { id: 'acidente-transito-orientacao' }),
+    { id: 'acidente-transito-orientacao', icone: 'fa-solid fa-car-burst', cor: '#d97706' }),
 
   /* ---------- PERTURBAÇÃO DO SOSSEGO ---------- */
   categoria('Perturbação Do Sossego', 'Crime contra a Paz', [
@@ -224,6 +229,8 @@ return [
 
   ], {
     id: 'perturbacao-sossego',
+    icone: 'fa-solid fa-volume-high',
+    cor: '#3b82f6',
     palavrasChave: ['sossego', 'perturbação', 'barulho', 'som', 'gritaria', 'faladeira', 'drogas', 'briga', 'discussão',
       'motor', 'automotivo', 'carro', 'festa', 'paredão', 'latido', 'cachorro', 'igreja', 'culto', 'fogos'],
     ordem: ['perturbacao', 'tipo-local', 'localizado', 'estab-nome', 'contato', 'recorrente', 'sofrimento', 'representacao']
@@ -251,6 +258,8 @@ return [
     BLOCO.solicitacao()
   ], {
     id: 'lesao-corporal',
+    icone: 'fa-solid fa-hand-fist',
+    cor: '#dc2626',
     palavrasChave: ['lesao', 'corporal', 'violencia', 'domestica', 'agressao', 'ameaca', 'psicologico', 'espancamento',
       'maria da penha', 'marido', 'esposa', 'soco', 'briga'],
     natureza: NAT.lesao,
@@ -274,6 +283,8 @@ return [
     BLOCO.recorrente(),
     BLOCO.solicitacao()
   ], {
+    icone: 'fa-solid fa-triangle-exclamation',
+    cor: '#ea580c',
     palavrasChave: ['ameaca', 'ameaçado', 'ameaçando', 'intimidacao', 'matar', 'morte', 'perseguicao'],
     natureza: NAT.ameaca,
     ordem: ['vitima', 'autor', 'meio', 'teor', 'situacao', 'recorrente', 'solicitacao']
@@ -295,6 +306,8 @@ return [
     BLOCO.recorrente(),
     BLOCO.solicitacao()
   ], {
+    icone: 'fa-solid fa-people-arrows',
+    cor: '#c2410c',
     palavrasChave: ['vias de fato', 'empurrao', 'tapa', 'briga', 'discussao', 'agressao', 'puxao'],
     natureza: NAT.viasFato
   }),
@@ -326,12 +339,14 @@ return [
     checkbox('foto', 'TEM FOTO RECENTE', { pontoAntes: true, texto: 'SOLICITANTE POSSUI FOTO RECENTE DO DESAPARECIDO' }),
     BLOCO.solicitacao()
   ], {
+    icone: 'fa-solid fa-person-circle-question',
+    cor: '#7c3aed',
     palavrasChave: ['desaparecimento', 'desaparecido', 'sumiu', 'sumico', 'perdido', 'crianca perdida', 'fugiu de casa', 'idoso perdido'],
     natureza: NAT.desaparecimento
   }),
 
-  /* ---------- APOIO A OUTROS ÓRGÃOS / OBT / OPT ---------- */
-  categoria('Apoio a Outros Órgãos / OBT / OPT', 'Apoio a outros órgãos', [
+  /* ---------- APOIO A OUTROS ÓRGÃOS / OBM / OPM ---------- */
+  categoria('Apoio a Outros Órgãos / OBM / OPM', 'Apoio a outros órgãos', [
     lista('orgao', 'ÓRGÃO', ops([
       'SAMU', 'SIATE', 'CORPO DE BOMBEIROS', 'POLÍCIA CIVIL', 'GUARDA MUNICIPAL', 'CONSELHO TUTELAR',
       'DEFESA CIVIL', 'PREFEITURA', 'OFICIAL DE JUSTIÇA', ['OUTRO ÓRGÃO', 'ÓRGÃO']
@@ -345,9 +360,11 @@ return [
       'ATENDIMENTO MÉDICO', 'ISOLAMENTO E SEGURANÇA DO LOCAL', 'CONTENÇÃO DE PESSOA EM SURTO',
       'CUMPRIMENTO DE MANDADO', 'CONDUÇÃO DE PESSOA', 'BUSCA DE PESSOA', 'SEGURANÇA DA EQUIPE'
     ]), { texto: 'PARA {valor}' }),
-    radio('obt-opt', 'OBT / OPT', ops(['OBT', 'OPT']), { pontoAntes: true, texto: '{valor}' }),
+    radio('obt-opt', 'OBM / OPM', ops(['OBM', 'OPM']), { pontoAntes: true, texto: '{valor}' }),
     area('detalhes', 'DETALHES', { pontoAntes: true, placeholder: 'Informações adicionais do apoio', texto: '{valor}' })
   ], {
+    icone: 'fa-solid fa-handshake-angle',
+    cor: '#0284c7',
     palavrasChave: ['apoio', 'samu', 'siate', 'bombeiro', 'guarda municipal', 'conselho tutelar', 'defesa civil', 'oficial de justica', 'obt', 'opt', 'mandado'],
     natureza: NAT.apoio
   }),
@@ -378,6 +395,8 @@ return [
     BLOCO.recorrente(),
     BLOCO.solicitacao()
   ], {
+    icone: 'fa-solid fa-horse',
+    cor: '#16a34a',
     palavrasChave: ['animal', 'solto', 'cavalo', 'vaca', 'boi', 'cachorro', 'cao', 'porco', 'gado', 'silvestre'],
     natureza: NAT.animalSolto
   }),
@@ -399,6 +418,8 @@ return [
     BLOCO.recorrente(),
     BLOCO.solicitacao()
   ], {
+    icone: 'fa-solid fa-paw',
+    cor: '#059669',
     palavrasChave: ['maus tratos', 'maus-tratos', 'animal', 'cachorro', 'gato', 'cavalo', 'acorrentado', 'abandono de animal', 'envenenado'],
     natureza: NAT.maustratosAnimal,
     ordem: ['animal', 'tipo-local', 'localizado', 'estab-nome', 'conduta', 'autor', 'recorrente', 'solicitacao']
@@ -434,6 +455,8 @@ return [
     area('descricao', 'DESCRIÇÃO DO AUTOR', { pontoAntes: true, placeholder: 'Ex.: homem, camiseta preta, bermuda jeans', texto: 'AUTOR DESCRITO COMO {valor}' }),
     BLOCO.solicitacao()
   ], {
+    icone: 'fa-solid fa-mask',
+    cor: '#4f46e5',
     palavrasChave: ['furto', 'roubo', 'assalto', 'subtracao', 'ladrao', 'celular', 'bolsa', 'moto', 'carro', 'fios', 'arrombamento'],
     ordem: ['crime', 'objeto', 'quando', 'fuga', 'descricao', 'solicitacao']
   }),
@@ -455,6 +478,8 @@ return [
     BLOCO.recorrente(),
     BLOCO.solicitacao()
   ], {
+    icone: 'fa-solid fa-eye-slash',
+    cor: '#db2777',
     palavrasChave: ['ato obsceno', 'obsceno', 'pelado', 'nu', 'exibicionismo', 'masturbando', 'urinando', 'sexo na rua'],
     natureza: NAT.atoObsceno
   }),
@@ -482,6 +507,8 @@ return [
     ]), { pontoAntes: true }),
     BLOCO.solicitacao()
   ], {
+    icone: 'fa-solid fa-child-reaching',
+    cor: '#a855f7',
     palavrasChave: ['abandono', 'incapaz', 'crianca sozinha', 'bebe', 'idoso sozinho', 'acamado', 'crianca trancada', 'negligencia'],
     natureza: NAT.abandono,
     ordem: ['incapaz', 'idade', 'tipo-local', 'localizado', 'estab-nome', 'situacao', 'tempo', 'responsavel', 'solicitacao']
@@ -506,6 +533,8 @@ return [
     ], { pontoAntes: true, texto: 'INFORMA QUE {valor}' }),
     BLOCO.solicitacao()
   ], {
+    icone: 'fa-solid fa-crosshairs',
+    cor: '#b91c1c',
     palavrasChave: ['disparo', 'tiro', 'tiros', 'arma de fogo', 'atirando', 'barulho de tiro', 'estampido'],
     natureza: NAT.disparo
   }),
@@ -526,6 +555,8 @@ return [
     lista('estado', 'SITUAÇÃO', ops(['AINDA NO LOCAL', 'JÁ NÃO ESTÁ NO LOCAL']), { pontoAntes: true, texto: 'SITUAÇÃO: {valor}' }),
     BLOCO.solicitacao()
   ], {
+    icone: 'fa-solid fa-user-secret',
+    cor: '#475569',
     palavrasChave: ['suspeito', 'suspeita', 'atitude suspeita', 'averiguacao', 'rondando', 'pessoa estranha'],
     natureza: NAT.suspeito,
     ordem: ['qtd', 'tipo-local', 'localizado', 'estab-nome', 'conduta', 'desloc', 'descricao', 'estado', 'solicitacao']
@@ -551,6 +582,8 @@ return [
     BLOCO.recorrente(),
     BLOCO.solicitacao()
   ], {
+    icone: 'fa-solid fa-capsules',
+    cor: '#0d9488',
     palavrasChave: ['drogas', 'trafico', 'boca de fumo', 'usuarios', 'maconha', 'crack', 'cocaina', 'venda de drogas', 'entorpecentes'],
     ordem: ['tipo', 'tipo-local', 'localizado', 'estab-nome', 'momento', 'descricao', 'veiculo', 'recorrente', 'solicitacao']
   })
