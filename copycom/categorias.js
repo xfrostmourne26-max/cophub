@@ -348,7 +348,7 @@ return [
   /* ---------- APOIO A OUTROS ÓRGÃOS / OBM / OPM ---------- */
   categoria('Apoio a Outros Órgãos / OBM / OPM', 'Apoio a outros órgãos', [
     lista('orgao', 'ÓRGÃO', ops([
-      'SAMU', 'SIATE', 'CORPO DE BOMBEIROS', 'POLÍCIA CIVIL', 'GUARDA MUNICIPAL', 'CONSELHO TUTELAR',
+      'SAMU', 'SIATE', 'CORPO DE BOMBEIROS', 'POLÍCIA CIVIL', 'POLÍCIA MILITAR', 'GUARDA MUNICIPAL', 'CONSELHO TUTELAR',
       'DEFESA CIVIL', 'PREFEITURA', 'OFICIAL DE JUSTIÇA', ['OUTRO ÓRGÃO', 'ÓRGÃO']
     ]), { obrigatorio: true, texto: 'APOIO SOLICITADO PELO(A) {valor}' }),
     texto('orgao-nome', 'NOME DO ÓRGÃO', {
@@ -356,11 +356,36 @@ return [
       mostrarSe: { campo: 'orgao', igual: 'OUTRO ÓRGÃO' },
       texto: 'DE NOME {valor}'
     }),
+
+    texto('apoio-função', 'FUNÇÃO / PATENTE', {
+      pontoAntes: true, obrigatorio: true, 
+      mostrarSe: { campo: 'orgao', igual: ['SAMU', 'SIATE', 'CORPO DE BOMBEIROS', 'POLÍCIA CIVIL', 'POLÍCIA MILITAR'] },
+      placeholder: 'FUNÇÃO / PATENTE...',
+      texto: 'FUNÇÃO / PATENTE: {valor}'
+    }),
+    texto('apoio-nome', 'NUMERO COMPLETO', {
+      pontoAntes: true, obrigatorio: true, 
+      mostrarSe: { campo: 'orgao', igual: ['SAMU', 'SIATE', 'CORPO DE BOMBEIROS', 'POLÍCIA CIVIL', 'POLÍCIA MILITAR', 'CONSELHO TUTELAR', 'OFICIAL DE JUSTIÇA'] },
+      placeholder: 'NOME...',
+      texto: 'NOME COMPLETO: {valor}'
+    }),
+    texto('apoio-rg', 'NUMERO DO RG/CPF', {
+      pontoAntes: true, obrigatorio: true, 
+      mostrarSe: { campo: 'orgao', igual: ['SAMU', 'SIATE', 'CORPO DE BOMBEIROS', 'POLÍCIA CIVIL', 'POLÍCIA MILITAR', 'CONSELHO TUTELAR', 'OFICIAL DE JUSTIÇA'] },
+      placeholder: 'DOCUMENTO...',
+      texto: 'PORTADOR DO DOCUMENTO: {valor}'
+    }),
+    texto('apoio-prefixo', 'PREFIXO DA VIATURA / AMBULANCIA', {
+      pontoAntes: true, obrigatorio: true, 
+      mostrarSe: { campo: 'orgao', igual: ['SAMU', 'SIATE', 'CORPO DE BOMBEIROS', 'POLÍCIA CIVIL', 'POLÍCIA MILITAR'] },
+      placeholder: 'DOCUMENTO...',
+      texto: 'PREFIXO DA VIATURA / AMBULANCIA: {valor}'
+    }),
+
     multi('motivo', 'APOIO PARA', ops([
       'ATENDIMENTO MÉDICO', 'ISOLAMENTO E SEGURANÇA DO LOCAL', 'CONTENÇÃO DE PESSOA EM SURTO',
       'CUMPRIMENTO DE MANDADO', 'CONDUÇÃO DE PESSOA', 'BUSCA DE PESSOA', 'SEGURANÇA DA EQUIPE'
     ]), { texto: 'PARA {valor}' }),
-    radio('obt-opt', 'OBM / OPM', ops(['OBM', 'OPM']), { pontoAntes: true, texto: '{valor}' }),
     area('detalhes', 'DETALHES', { pontoAntes: true, placeholder: 'Informações adicionais do apoio', texto: '{valor}' })
   ], {
     icone: 'fa-solid fa-handshake-angle',
