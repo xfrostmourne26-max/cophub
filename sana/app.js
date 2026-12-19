@@ -679,6 +679,13 @@ async function abrirAlinhamentosGerais(focarId = null) {
   agGarantirCasca();
   renderizarAlinhamentosGerais();           /* mostra imediatamente o que já temos */
   await carregarAlinhamentosGerais();
+  // Com a paginação, o post de um link direto pode não estar na página 1 — acha em qual
+  // página ele caiu (sem filtro nenhum ativo, a ordem já é a mesma da lista carregada) antes
+  // de desenhar, senão o scroll abaixo não encontra o elemento (ele nem estaria na tela).
+  if (focarId) {
+    const idx = ALINHAMENTOS_GERAIS.findIndex(x => agMesmoId(x.id, focarId));
+    if (idx >= 0) agPagina = Math.floor(idx / AG_POR_PAGINA) + 1;
+  }
   renderizarAlinhamentosGerais();
   if (focarId) setTimeout(() => document.getElementById(`ag-post-${focarId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
 }

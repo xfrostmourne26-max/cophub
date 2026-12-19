@@ -517,11 +517,9 @@ return [
         'SOM ALTO', 'SOM AUTOMOTIVO', 'PAREDÃO DE SOM', 'CARRO DE SOM', 'MÚSICA AO VIVO', 'FESTA',
         'GRITARIA', 'ALGAZARRA', 'FALADEIRA', 'DISCUSSÕES', 'FOGOS', 'BOMBINHA',
         'MOTOCICLETA', 'AUTOMÓVEL', 'LATIDOS', 'CULTO RELIGIOSO', 'MAQUINÁRIO', 'OBRA',
-        'ALARME DISPARADO', 'MANIFESTAÇÃO'
+        'ALARME DISPARADO', 'MANIFESTAÇÃO','ATOS LIBIDINOSOS'
       ], { natureza: NAT.sossego }),
       op('BRIGAS', { natureza: [NAT.sossego, NAT.viasFato] }),
-      op('DROGAS', { natureza: [NAT.sossego, NAT.usoDrogas] }),
-      op('PEGAÇÃO', { natureza: NAT.sossego }),
       op('EXAUSTOR', {
         palavrasChave: ['exaustor'],
         orientacao: 'Não geramos ocorrências de perturbação do sossego por conta de exaustor, acione a PREFEITURA "0156" ou a CIVIL "0197".'
@@ -534,6 +532,10 @@ return [
       'TENTOU CONTATO E FOI IGNORADO',
       'NÃO TENTOU CONTATO'
     ]), { pontoAntes: true, texto: '{valor}' }),
+    multi('consumo', 'CONSUMO', [
+      op('ALCOOL'),
+      op('ENTORPECENTES', { natureza: NAT.usoDrogas })
+    ], { pontoAntes: true, texto: 'ESTARIAM CONSUMINDO {valor} NO LOCAL' }),
     BLOCO.recorrente(),
     multi('sofrimento', 'SOFRIMENTO', ops([
       'FILHOS PEQUENOS', 'FILHOS AUTISTAS', 'BEBÊ RECÉM-NASCIDO',
