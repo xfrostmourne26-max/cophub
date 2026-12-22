@@ -1,0 +1,63 @@
+.privacidade {
+  width: min(100% - 28px, 820px);
+  margin: 32px auto;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.privacidade article {
+  padding: clamp(18px, 5vw, 48px);
+  background: var(--bg-card);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--radius-borda-card);
+  box-shadow: var(--shadow-sm);
+}
+.privacidade .edicao {
+  color: var(--btn-primario);
+  font-size: .82rem;
+  font-weight: 600;
+}
+.privacidade h1 {
+  margin-top: 10px;
+  font-size: clamp(1.65rem, 4vw, 2.15rem);
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+.privacidade h2 { font-size: 1.25rem; line-height: 1.35; }
+.privacidade p + p, .privacidade h1 + p, .privacidade h2 + p,
+.privacidade ul, .privacidade ul + p { margin-top: 14px; }
+.privacidade ul { padding-left: 1.25em; }
+.privacidade li + li { margin-top: 8px; }
+.privacidade .versao { font-size: .86rem; color: var(--btn-primario); }
+.privacidade nav {
+  border-top: 1px solid var(--cor-borda);
+  margin-top: 24px;
+  padding-top: 22px;
+  font-size: .9rem;
+}
+.privacidade nav ol { padding-left: 1.6em; columns: 2; column-gap: 3em; }
+.privacidade nav li { break-inside: avoid; }
+.privacidade nav li::marker { color: var(--btn-primario); font-weight: 600; }
+.privacidade a { color: var(--btn-primario); text-underline-offset: .2em; }
+.privacidade a:hover { color: var(--texto-principal); }
+.privacidade section {
+  margin-top: 26px;
+  padding-top: 26px;
+  border-top: 1px solid var(--cor-borda);
+  scroll-margin-top: 16px;
+}
+.privacidade .voltar { display: inline-block; margin-top: 24px; font-size: .9rem; }
+@media (max-width: 720px) {
+  .privacidade { margin: 16px auto; font-size: .95rem; }
+  .privacidade nav ol { columns: 1; }
+}
+@media print {
+  @page { size: A4; margin: 15mm 17mm; }
+  body { display: block; background: white; color: black; }
+  #app-header, #app-footer, .privacidade nav, .privacidade .voltar { display: none !important; }
+  .privacidade { width: 100%; margin: 0; font-size: 10.5pt; line-height: 1.42; }
+  .privacidade article { background: white; padding: 0; border: 0; box-shadow: none; }
+  .privacidade section { margin-top: 14px; padding-top: 14px; }
+  .privacidade h2 { break-after: avoid; font-size: 13pt; }
+  .privacidade li, .privacidade p { break-inside: avoid; }
+  .privacidade a, .privacidade .edicao, .privacidade .versao { color: #324b68; }
+}

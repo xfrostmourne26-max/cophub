@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light" data-capi="suporte">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Suporte — COPHUB</title>
+  <meta name="capi:page" content="suporte">
+  <script>
+    try { document.documentElement.setAttribute("data-theme", localStorage.getItem("copom_theme") || "light"); } catch (_) {}
+  </script>
+  <link rel="stylesheet" href="/shared/header.css">
+  <link rel="stylesheet" href="/shared/footer.css">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/suporte/style.css">
+  <link rel="icon" type="image/png" href="/favicon.png">
+</head>
+<body>
+<div id="app-header"></div>
+
+<main class="suporte">
+  <h1>Central de suporte</h1>
+  <p class="lead">Digite a sua dúvida: se ela já estiver nas dúvidas mais frequentes, a resposta aparece aqui embaixo. Se não, é só enviar para o responsável pelo Teams.</p>
+
+  <form id="form-duvida" class="busca" role="search" autocomplete="off">
+    <label for="duvida">Qual sua dúvida?</label>
+    <div class="busca-linha">
+      <input id="duvida" type="search" placeholder="Ex.: como colar no SADE, categoria que não aparece…" maxlength="400" autofocus>
+      <button type="submit" class="btn-pri" id="btn-teams" title="Abre o seu Teams no chat com o responsável, com a dúvida já escrita">Perguntar no Teams</button>
+    </div>
+  </form>
+
+  <p id="resumo" class="resumo" role="status" aria-live="polite"></p>
+
+  <section aria-labelledby="titulo-faq">
+    <h2 id="titulo-faq">Dúvidas mais frequentes</h2>
+    <div id="lista-faq" class="faq"></div>
+  </section>
+
+  <section class="cartoes" aria-label="Outras formas de ajuda">
+    <button type="button" class="cartao" id="btn-suporte"><b>🛟 Pedir suporte</b><span>Algo não funciona? Fale direto no Teams.</span></button>
+    <button type="button" class="cartao" id="btn-ideia"><b>💡 Tenho uma ideia</b><span>Sugira uma melhoria para o COPHUB ou o Capi.</span></button>
+  </section>
+</main>
+
+<div id="app-footer"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script type="module">
+  import { mountCophubHeader } from "/shared/header.js";
+  import { mountCophubFooter } from "/shared/footer.js";
+  mountCophubHeader();
+  mountCophubFooter();
+</script>
+<script src="/suporte/duvidas.js"></script>
+<script type="module" src="/suporte/app.js"></script>
+</body>
+</html>

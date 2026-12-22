@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light" data-capi="copycom">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>COPYCOM — Gerador de textos</title>
+  <meta name="capi:page" content="copycom">
+
+  <!-- Aplica o tema salvo antes de desenhar a página (evita "piscar" claro/escuro) -->
+  <script>
+    try { document.documentElement.setAttribute("data-theme", localStorage.getItem("copom_theme") || "light"); } catch (_) {}
+  </script>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/shared/header.css">
+  <link rel="stylesheet" href="/shared/footer.css">
+  <link rel="stylesheet" href="/styles.css">   <!-- tema, reset e tokens do HUB -->
+  <link rel="stylesheet" href="/copycom/style.css">     <!-- só o que é do COPYCOM -->
+  <link rel="icon" type="image/png" href="/favicon.png">
+</head>
+<body>
+<!-- Header compartilhado do projeto (menu, logo, tema, Capi) -->
+<div id="app-header"></div>
+
+<main data-tela="inicio">
+  <div class="page-bar">
+    <strong class="marca">COPYCOM</strong>
+    <div class="combo combo-topo">
+      <input type="text" id="busca-categoria" data-capi="categoria-input" placeholder="Buscar categoria, palavra ou opção..."
+             autocomplete="off" autocapitalize="off" spellcheck="false"
+             role="combobox" aria-expanded="false" aria-controls="sugestoes" aria-autocomplete="list" aria-label="Categoria"
+             title="Atalho: /">
+      <kbd class="atalho-busca" aria-hidden="true">/</kbd>
+      <ul id="sugestoes" role="listbox" class="hidden"></ul>
+    </div>
+    <div class="barra-acoes">
+      <div class="zoom" role="group" aria-label="Tamanho do texto">
+        <button type="button" id="btn-fonte-menos" title="Diminuir o texto" aria-label="Diminuir o texto">A&minus;</button>
+        <button type="button" id="btn-fonte-mais" title="Aumentar o texto" aria-label="Aumentar o texto">A+</button>
+      </div>
+      <button type="button" class="btn" id="btn-limpar" data-capi="btn-limpar" title="Apaga tudo e volta ao início">
+        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+        <span>Limpar</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- TELA INICIAL -->
+  <section id="tela-inicio">
+    <div id="avisos" class="avisos hidden" role="alert"></div>
+    <h2 class="secao-titulo" id="secao-categorias">
+      <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+      <span>Categorias</span>
+      <span id="contagem"></span>
+    </h2>
+    <p class="sr-only" id="resumo-busca" aria-live="polite"></p>
+    <div id="grade-categorias" class="grade-categorias"></div>
+  </section>
+
+  <!-- TELA DO GERADOR -->
+  <section id="tela-gerador" class="hidden">
+    <div class="cat-cabecalho">
+      <button type="button" class="btn btn-voltar" id="btn-voltar" title="Voltar para as categorias">
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+        <span>Categorias</span>
+      </button>
+      <h1 class="title" id="cat-nome"></h1>
+    </div>
+    <div id="aviso-orientacao" class="aviso-card hidden"></div>
+    <div id="aviso-opcoes" class="avisos-opcoes" role="alert" aria-live="polite"></div>
+
+    <div class="gerador">
+      <div id="card-campos"><div id="campos"></div></div>
+
+      <div class="saida-card" id="card-saida">
+        <textarea id="saida" data-capi="texto-gerado" aria-label="Texto gerado" placeholder="O texto aparece aqui conforme você preenche as opções."></textarea>
+        <div id="status" class="status" role="status"></div>
+        <div id="naturezas" class="naturezas hidden">
+          <h3>Naturezas</h3>
+          <ul id="naturezas-lista"></ul>
+        </div>
+        <div class="acoes">
+          <button type="button" class="btn pri grande" id="btn-copiar" data-capi="btn-copiar" title="Copiar (Ctrl+Enter)">
+            <i class="fa-regular fa-copy" aria-hidden="true"></i>
+            <span>Copiar texto</span>
+            <kbd class="atalho-btn" aria-hidden="true">Ctrl+&#8629;</kbd>
+          </button>
+          <button type="button" class="btn pri grande" id="btn-colar-sade" data-capi="btn-colar-sade" disabled title="Vai até a aba do SADE/SISCOP e cola o texto junto com os dados do atendimento (precisa do Capi) — Ctrl+Shift+Enter">
+            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+            <span id="rotulo-colar-sade">Colar direto no SADE / SISCOP</span>
+          </button>
+          <button type="button" class="btn" id="btn-limpar-campos">
+            <i class="fa-solid fa-eraser" aria-hidden="true"></i>
+            <span>Limpar campos</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="app-footer"></div>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<script type="module">
+  import { mountCophubHeader } from "/shared/header.js";
+  import { mountCophubFooter } from "/shared/footer.js";
+
+  mountCophubHeader();   /* header padrão, igual em todas as páginas */
+  mountCophubFooter();   /* rodapé padrão */
+</script>
+
+<!-- Categorias (edite este arquivo para adicionar situações, campos e textos) -->
+<script src="/copycom/categorias.js"></script>
+<script type="module" src="/copycom/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+[
+  {
+    "nome": "Maria Aparecida Souza",
+    "apelido": "Cida",
+    "email": "maria.souza@empresa.com",
+    "cargo": "Operadora de atendimento",
+    "setor": "COPOM — turno B",
+    "turno": "Noite (19h às 7h)",
+    "admissao": "2022-03",
+    "nascimento": "1990-07-14",
+    "sobre": "Referência em violência doméstica; ajuda os novatos nas primeiras semanas.",
+    "curiosidades": ["Torce pelo Coritiba", "Faz um bolo de cenoura famoso", "Tem dois gatos"]
+  },
+  {
+    "nome": "João Pedro Almeida",
+    "email": "joao.almeida@empresa.com",
+    "cargo": "Supervisor",
+    "setor": "COPOM — turno B",
+    "admissao": "2019-11",
+    "nascimento": "05-23",
+    "sobre": "Responsável por alinhamentos gerais e escala do turno.",
+    "curiosidades": "Corre maratonas nos fins de semana"
+  }
+]

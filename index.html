@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light" data-capi="hub">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COPHUB</title>
+  <meta name="capi:page" content="hub" />
+  <script>
+    try { document.documentElement.setAttribute("data-theme", localStorage.getItem("copom_theme") || "light"); } catch (_) {}
+  </script>
+  <link rel="stylesheet" href="/shared/header.css" />
+  <link rel="stylesheet" href="/shared/footer.css" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+</head>
+<body>
+  <div id="app-header"></div>
+
+  <!-- Os cards são gerados a partir de /shared/links.js (a mesma lista do painel lateral). -->
+  <main class="hub-home" id="hub-home">
+    <noscript>Ative o JavaScript para ver os links do COPHUB.</noscript>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script type="module">
+    import { mountCophubHeader } from "/shared/header.js";
+    import { mountCophubFooter } from "/shared/footer.js";
+    import { MODULOS } from "/shared/links.js?v=politicas-capi";
+
+    mountCophubHeader({ subtitle: "Central dos Atendentes Civis" });
+
+    const home = document.getElementById("hub-home");
+    const frag = document.createDocumentFragment();
+    for (const modulo of MODULOS) {
+      const secao = document.createElement("section");
+      secao.className = "hub-module";
+
+      const titulo = document.createElement("h2");
+      titulo.className = "hub-module-title";
+      titulo.textContent = modulo.titulo;
+
+      const nav = document.createElement("nav");
+      nav.className = "hub-links";
+      nav.setAttribute("aria-label", modulo.titulo);
+
+      for (const l of modulo.links) {
+        const card = document.createElement(l.href ? "a" : "div");
+        card.className = "hub-card";
+        if (l.href) {
+          card.href = l.href;
+          card.target = "_blank";
+          card.rel = "noopener noreferrer";
+        } else {
+          card.setAttribute("aria-disabled", "true");
+        }
+        const nome = document.createElement("b");
+        nome.textContent = l.nome;
+        const desc = document.createElement("span");
+        desc.textContent = l.desc || "";
+        card.append(nome, desc);
+        nav.append(card);
+      }
+      secao.append(titulo, nav);
+      frag.append(secao);
+    }
+    home.replaceChildren(frag);
+
+    mountCophubFooter({ discreet: true });
+  </script>
+</body>
+</html>

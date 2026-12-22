@@ -1,0 +1,82 @@
+// =====================================================================================================
+//  EQUIPE e LORE DA EMPRESA — o Capi lê este arquivo para responder "quem é fulano?" e contar histórias.
+//  É o ÚNICO arquivo que você precisa editar. O "_" no nome impede a Vercel de publicá-lo como página:
+//  ele só é lido pelo servidor (api/capi-api.js).
+//
+//  COMO PREENCHER (passo a passo no final do arquivo "COMO ATUALIZAR").
+//
+//  CAMPOS DA PESSOA (todos opcionais, menos "nome"). Não sabe? Apague a linha, deixe "" ou escreva "?" —
+//  o Capi simplesmente responde que não sabe aquele dado:
+//    nome          nome completo
+//    apelido       como chamam a pessoa
+//    email         e-mail do Teams (é como o Capi descobre QUEM está falando com ele)
+//    cargo         ex.: "Supervisora"
+//    setor         ex.: "COPOM — turno B"
+//    turno         ex.: "Noite (19h às 7h)"
+//    equipes       lista, ex.: ["Delta"]  (quando alguém perguntar da equipe Delta, o Capi lista quem faz parte)
+//    admissao      "AAAA-MM"  → o Capi calcula o tempo de empresa
+//    nascimento    "AAAA-MM-DD" (dá idade e aniversário)  ou  "MM-DD" (só aniversário)  ou vazio se não sabe
+//    sobre         frase livre sobre a pessoa
+//    curiosidades  lista de frases leves: time que torce, hobbies, pets...
+//
+//  NÃO COLOQUE: faltas, advertências, saúde, vida amorosa, fofocas, CPF, telefone, endereço. O servidor ignora
+//  qualquer campo fora da lista acima e o Capi é instruído a recusar esses assuntos (LGPD / exposição de RH).
+//
+//  ATENÇÃO: se o repositório do CopHub no GitHub for PÚBLICO, estes nomes ficam visíveis a quem acessar o
+//  repositório. Deixe o repositório privado (Settings › Danger Zone › Change visibility).
+// =====================================================================================================
+
+export const EQUIPE = [
+  {
+    nome: 'Luis Murilo Castilho',
+    apelido: '',
+    email: 'lcastilhom@minsait.com',
+    cargo: 'Suporte do CopHub e do Capi',
+    equipes: [],
+    sobre: 'Responsável por atender dúvidas e pedidos de suporte do CopHub e da extensão Capi.',
+    curiosidades: [],
+  },
+
+  // ---- MODELO: copie o bloco abaixo, tire o "//" das linhas e preencha. Pode apagar o que não souber. ----
+  // {
+  //   nome: 'Nome Completo da Pessoa',
+  //   apelido: '',
+  //   email: 'pessoa@empresa.com',
+  //   cargo: 'Supervisora',
+  //   setor: 'COPOM — turno B',
+  //   turno: 'Noite (19h às 7h)',
+  //   equipes: ['Delta'],
+  //   admissao: '2021-05',
+  //   nascimento: '',            // não sei quando nasceu: deixe vazio
+  //   sobre: '',                 // sem nada a dizer: deixe vazio
+  //   curiosidades: [],          // sem curiosidades: lista vazia
+  // },
+];
+
+// ---- LORE: histórias, curiosidades e fatos da empresa. Quanto mais títulos/tags, mais fácil o Capi achar. ----
+//  titulo  nome da história (o Capi também a encontra quando alguém digita o título ou uma das tags)
+//  tags    palavras que fazem o Capi lembrar dessa história (ex.: nome da equipe, de um lugar, de um apelido)
+//  texto   a história em si, em linguagem natural (pode ser longa, mas só fatos que você quer que ele conte)
+export const LORE = [
+  {
+    titulo: 'Quem é a Capi',
+    tags: ['capi', 'capivara', 'mascote'],
+    texto: 'A Capi é a capivara assistente dos operadores do COPOM: vive no navegador, ajuda com SADE, SISCOP, Copycom e SANA, e chama o suporte quando não sabe resolver.',
+  },
+
+  // ---- MODELO (tire o "//" e preencha com a história REAL da equipe) ----
+  // {
+  //   titulo: 'Equipe Delta',
+  //   tags: ['delta', 'equipe delta', 'turno delta'],
+  //   texto: 'A equipe Delta é ... (quem faz parte, como surgiu, por que o nome, histórias marcantes).',
+  // },
+];
+
+// ---------------------------------------------------------------------------------------------------
+//  COMO ATUALIZAR (passo a passo)
+//  1. Edite este arquivo (no GitHub: abrir cophub/api/_equipe.js › lápis ✏ › editar).
+//  2. Salve ("Commit changes"). A Vercel publica sozinha em ~1 minuto.
+//  3. No Capi, pergunte "quem é <nome>?" ou "me conta uma curiosidade da empresa" para testar.
+//  Se o arquivo tiver erro de digitação (falta vírgula, aspas), a publicação falha e a versão anterior continua
+//  no ar: veja o aviso na aba Deployments da Vercel.
+// ---------------------------------------------------------------------------------------------------

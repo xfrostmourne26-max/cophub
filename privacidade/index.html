@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Política de Privacidade da extensão Capi. Finalidades, compartilhamento, retenção de dados pessoais e direitos dos titulares.">
+  <title>Política de Privacidade do Capi — COPHUB</title>
+  <script>
+    try { document.documentElement.setAttribute("data-theme", localStorage.getItem("copom_theme") || "light"); } catch (_) {}
+  </script>
+  <link rel="stylesheet" href="/shared/header.css">
+  <link rel="stylesheet" href="/shared/footer.css">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/privacidade/style.css">
+  <link rel="icon" type="image/png" href="/favicon.png">
+</head>
+<body>
+<div id="app-header"></div>
+
+<main class="privacidade" id="inicio">
+  <article>
+    <header>
+      <p class="edicao">COPHUB · Extensão para Google Chrome</p>
+      <h1>Política de Privacidade do Capi</h1>
+      <p class="versao">Versão da extensão 1.0.0 · <time datetime="2026-12-20">20 de dezembro de 2026</time></p>
+      <p>Esta Política estabelece as condições de acesso, coleta, utilização, armazenamento, compartilhamento e eliminação de dados pessoais no âmbito da extensão Capi, integrada ao COPHUB.</p>
+    </header>
+
+    <nav aria-label="Sumário da política">
+      <ol>
+        <li><a href="#escopo">Finalidade e abrangência</a></li>
+        <li><a href="#dados">Dados tratados e finalidades</a></li>
+        <li><a href="#permissoes">Permissões do navegador</a></li>
+        <li><a href="#ia">Inteligência artificial</a></li>
+        <li><a href="#compartilhamento">Compartilhamento e transferências</a></li>
+        <li><a href="#uso-limitado">Declaração de uso limitado</a></li>
+        <li><a href="#retencao">Armazenamento e retenção</a></li>
+        <li><a href="#seguranca">Segurança e controles</a></li>
+        <li><a href="#direitos">Direitos dos titulares e contato</a></li>
+        <li><a href="#alteracoes">Alterações desta Política</a></li>
+      </ol>
+    </nav>
+
+    <section id="escopo">
+      <h2>1. Finalidade e abrangência</h2>
+      <p>O Capi tem por finalidade auxiliar os profissionais de atendimento na preparação e transferência de relatos, na consulta de orientações operacionais e no acompanhamento de comunicações de trabalho, por meio da integração entre o COPYCOM, o SANA, o SADE, o SISCOP e o Microsoft Teams.</p>
+      <p>Esta Política abrange os dados dos usuários da extensão, dos profissionais identificados nas integrações e de terceiros mencionados nos atendimentos. Os registros mantidos pelos sistemas de origem e de destino submetem-se também às regras das respectivas instituições responsáveis.</p>
+    </section>
+
+    <section id="dados">
+      <h2>2. Dados tratados e respectivas finalidades</h2>
+      <p><strong>2.1. Identificação do usuário.</strong> Para identificar o usuário e personalizar o atendimento, a extensão pode consultar, nas abas do Teams Web, dados de conta, registros locais de autenticação e informações de identidade contidas em tokens de sessão. O Capi extrai nome e e-mail e registra o momento da identificação. O usuário também pode informar o e-mail manualmente.</p>
+      <p><strong>2.2. Informações de atendimento.</strong> A extensão acompanha o campo de saída do COPYCOM e armazena a última descrição não vazia. Na operação de colagem, pode ler nome, telefone, município, endereço, número, bairro e complemento dos campos vinculados no SADE ou SISCOP. A composição do texto ocorre no navegador. A colagem, por si só, não envia esses campos ao serviço de inteligência artificial.</p>
+      <p><strong>2.3. Comunicações profissionais.</strong> Para identificar mensagens relevantes, a extensão lê o autor, o conteúdo e os identificadores das mensagens exibidas no Teams Web, bem como o título e o endereço da conversa. O Capi compara esses dados com as fontes monitoradas e pode exibir o nome do remetente e trechos das mensagens em notificações do dispositivo.</p>
+      <p><strong>2.4. Consultas e publicações.</strong> A extensão processa os termos pesquisados, os resultados das consultas e o conteúdo de alinhamentos para executar as operações solicitadas no SANA. A publicação depende das permissões da conta utilizada no sistema.</p>
+      <p><strong>2.5. Dados técnicos e preferências.</strong> Para localizar abas, reconhecer sistemas e vincular campos, o Capi utiliza endereços e títulos de páginas, identificadores de abas, atributos de elementos e informações técnicas de formulários. A extensão também registra preferências de interface, atalhos, fontes de notificação e configurações de inteligência artificial.</p>
+    </section>
+
+    <section id="permissoes">
+      <h2>3. Permissões do navegador</h2>
+      <p>O Capi solicita acesso a todos os sites para disponibilizar o assistente flutuante e os atalhos nas páginas autorizadas pelo navegador, reconhecer os sistemas de atendimento em diferentes endereços e interagir com formulários, inclusive em quadros incorporados.</p>
+      <ul>
+        <li><strong>Aba ativa e execução de scripts.</strong> Permitem identificar a página em uso, localizar campos e executar as ações de integração.</li>
+        <li><strong>Armazenamento.</strong> Permite conservar os dados e as preferências descritos na seção 7.</li>
+        <li><strong>Painel lateral e menus de contexto.</strong> Disponibilizam os comandos da extensão, o assistente e as configurações.</li>
+        <li><strong>Notificações e tarefas agendadas.</strong> Permitem apresentar alertas, verificar atualizações e atualizar os elementos visuais da extensão.</li>
+      </ul>
+    </section>
+
+    <section id="ia">
+      <h2>4. Tratamento por inteligência artificial</h2>
+      <p><strong>4.1. Conversas.</strong> Algumas solicitações recebem respostas predefinidas localmente. Quando há consulta ao Google Gemini, a extensão pode transmitir até as 12 mensagens mais recentes, inclusive interações anteriores, a relação de atalhos disponíveis e a indicação de existência de texto no COPYCOM. A indicação, isoladamente, não contém o relato.</p>
+      <p><strong>4.2. Preenchimento assistido.</strong> Quando solicitado o preenchimento do COPYCOM pelo assistente, a extensão encaminha para processamento o relato fornecido, as categorias disponíveis e, conforme a etapa, os identificadores, rótulos, opções e valores dos campos visíveis. A resposta permite selecionar a categoria e preencher o formulário.</p>
+      <p><strong>4.3. Servidor compartilhado.</strong> Na configuração padrão, o servidor do COPHUB recebe a solicitação e a encaminha à API Gemini. Para personalizar o chat, pode receber o nome e o e-mail do usuário e consultar o cadastro interno. Conforme a configuração, o servidor pode incluir na solicitação ao Gemini nomes e cargos de integrantes da equipe, dados do usuário ou de profissionais mencionados, como setor, turno, tempo de serviço, idade, aniversário e informações biográficas, além de conteúdos institucionais.</p>
+      <p><strong>4.4. Configurações alternativas.</strong> Quando o usuário fornece chave própria de acesso à API Gemini, as solicitações seguem diretamente ao Google. Na ausência de chave própria, a configuração de um servidor alternativo direciona as solicitações ao respectivo operador, em substituição ao servidor padrão.</p>
+      <p><strong>4.5. Tratamento pelo Google.</strong> As mensagens e os relatos encaminhados ao Gemini podem conter dados pessoais. O tratamento das solicitações e respostas pelo Google varia conforme a modalidade da API utilizada. Nos serviços gratuitos, o Google pode utilizar esse conteúdo para aprimorar produtos e submetê-lo à revisão humana. Nos serviços pagos, o Google informa que não utiliza esse conteúdo para aprimorar produtos e que pode conservá-lo por período limitado para fins de segurança e cumprimento de obrigações legais.</p>
+    </section>
+
+    <section id="compartilhamento">
+      <h2>5. Compartilhamento e transferências internacionais</h2>
+      <p>O tratamento pode envolver os seguintes destinatários, conforme a funcionalidade e a configuração utilizadas.</p>
+      <ul>
+        <li><strong>COPHUB e Vercel.</strong> Hospedagem, processamento das solicitações ao servidor compartilhado, controle de volume por endereço IP e distribuição de conteúdo do assistente.</li>
+        <li><strong>Google.</strong> Processamento das solicitações pela API Gemini, autenticação mediante chave de API e distribuição de atualizações quando a instalação ocorrer pela Chrome Web Store.</li>
+        <li><strong>Microsoft Teams e destinatários das conversas.</strong> Abertura de comunicações de suporte e encaminhamento do conteúdo que o usuário decidir enviar. A abertura da conversa pode incluir uma mensagem previamente preenchida.</li>
+        <li><strong>Sistemas integrados.</strong> O SADE e o SISCOP recebem os dados inseridos nos respectivos formulários. O SANA utiliza o Supabase para processar consultas, autenticar usuários e armazenar publicações.</li>
+        <li><strong>GitHub.</strong> Consulta de versões e distribuição dos arquivos de instalação manual da extensão.</li>
+        <li><strong>Operador de servidor alternativo.</strong> Recebimento das solicitações de IA quando o usuário alterar o endereço do serviço, conforme a seção 4.4.</li>
+      </ul>
+      <p>As conexões aos serviços externos podem revelar dados técnicos, incluindo endereço IP e horário de acesso. A infraestrutura desses prestadores pode envolver processamento ou armazenamento fora do Brasil. As condições aplicáveis dependem do prestador, do contrato e da modalidade de serviço, observadas as exigências legais pertinentes.</p>
+      <p>Documentos dos prestadores disponíveis para consulta incluem os <a href="https://ai.google.dev/gemini-api/terms">Termos da API Gemini</a> e as políticas de privacidade da <a href="https://vercel.com/legal/privacy-notice">Vercel</a>, da <a href="https://www.microsoft.com/pt-br/privacy/privacystatement">Microsoft</a>, do <a href="https://supabase.com/privacy">Supabase</a> e do <a href="https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>.</p>
+    </section>
+
+    <section id="uso-limitado">
+      <h2>6. Declaração de uso limitado</h2>
+      <p>O COPHUB compromete-se a observar, no uso e na transferência de informações recebidas das APIs do Google pelo Capi, a Política de Dados do Usuário da Chrome Web Store, inclusive os <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use">requisitos de Uso Limitado</a>.</p>
+      <p>O tratamento de dados pela extensão fica restrito à prestação, manutenção, proteção e melhoria das funcionalidades descritas nesta Política. É vedada a utilização de informações de navegação para finalidades alheias a essas funcionalidades.</p>
+      <p>São vedados a venda de dados de usuários, o compartilhamento com intermediários de dados para fins comerciais e o uso de informações para publicidade personalizada, análise de crédito ou concessão de empréstimos. A transferência a terceiros e o acesso humano aos dados ficam sujeitos às hipóteses admitidas pela política de Uso Limitado.</p>
+    </section>
+
+    <section id="retencao">
+      <h2>7. Armazenamento, retenção e eliminação</h2>
+      <p>O Capi utiliza o armazenamento local do perfil do Chrome e a memória de sessão da extensão. Os limites quantitativos abaixo indicam a capacidade do histórico local e não correspondem a prazos de eliminação automática.</p>
+      <ul>
+        <li><strong>Relato do COPYCOM.</strong> A última descrição não vazia e o horário da atualização permanecem armazenados até a substituição por outro texto ou a exclusão dos dados locais da extensão. A limpeza do formulário não apaga essa cópia.</li>
+        <li><strong>Histórico do assistente.</strong> São mantidas até 20 mensagens recentes, incluindo perguntas e respostas. O comando “Limpar chat” exclui o histórico local.</li>
+        <li><strong>Alertas do Teams.</strong> São mantidos até 50 registros recentes, com identificadores, origem, autor, horário, estado de leitura e trecho de até 600 caracteres. A marcação de leitura não exclui o registro.</li>
+        <li><strong>Identificação e configurações.</strong> Dados de identificação, preferências, vínculos de campos, informações de diagnóstico e eventual chave pessoal de API podem permanecer entre sessões até atualização ou exclusão. O comando “Limpar Chave” remove a chave pessoal armazenada.</li>
+        <li><strong>Dados de sessão.</strong> As referências temporárias às abas dos sistemas são descartadas ao término da sessão da extensão.</li>
+      </ul>
+      <p>A remoção da extensão pelo Chrome elimina o armazenamento local do Capi. Essa operação não elimina dados já encaminhados aos sistemas integrados ou a prestadores externos. A conservação desses registros segue os critérios legais e contratuais aplicáveis a cada destinatário.</p>
+    </section>
+
+    <section id="seguranca">
+      <h2>8. Segurança e controles de acesso</h2>
+      <p>As conexões padrão com o servidor do COPHUB e com a API Gemini utilizam HTTPS. A chave do serviço compartilhado permanece no servidor. A chave pessoal, quando configurada, permanece no perfil local do navegador e é utilizada para autenticar as requisições ao Google.</p>
+      <p>O usuário pode restringir o acesso a sites nas configurações do Chrome, desativar a extensão, revisar as fontes monitoradas na aba “Importantes” e remover a chave pessoal. A restrição de acesso pode impedir o funcionamento de integrações específicas. A remoção da chave pessoal restabelece o uso do servidor configurado.</p>
+      <p>Em estações compartilhadas, o acesso ao mesmo perfil do navegador pode expor históricos, notificações e relatos anteriormente armazenados. Recomenda-se utilizar perfis individuais e bloquear a estação ao se ausentar.</p>
+    </section>
+
+    <section id="direitos">
+      <h2>9. Direitos dos titulares e canal de contato</h2>
+      <p>Observado o regime jurídico aplicável a cada atividade de tratamento, o titular poderá solicitar confirmação do tratamento, acesso, correção, informações sobre compartilhamento e, nas hipóteses cabíveis, bloqueio, anonimização ou eliminação dos dados. Quando o tratamento se fundamentar em consentimento, o titular poderá solicitar sua revogação.</p>
+      <p>As solicitações relativas à extensão poderão ser encaminhadas ao <a href="/suporte/" id="canal-suporte">suporte do COPHUB</a> para direcionamento ao responsável pelo tratamento. A solicitação deverá identificar o recurso utilizado e a natureza do pedido. Relatos de ocorrências, credenciais e chaves de acesso não deverão ser incluídos na comunicação inicial.</p>
+      <p>As solicitações referentes a registros oficiais deverão ser dirigidas à instituição responsável pelo respectivo sistema. A análise observará a legislação pertinente, inclusive a <a href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm">Lei nº 13.709/2018 (LGPD)</a>, quando aplicável.</p>
+    </section>
+
+    <section id="alteracoes">
+      <h2>10. Alterações desta Política</h2>
+      <p>Esta Política será revista em caso de alteração das funcionalidades, das finalidades de tratamento ou dos destinatários dos dados. As atualizações serão registradas nesta página, com indicação da data da revisão e da versão da extensão a que se referem.</p>
+      <a class="voltar" href="#inicio">Voltar ao início ↑</a>
+    </section>
+  </article>
+</main>
+
+<div id="app-footer"></div>
+<script type="module">
+  import { mountCophubHeader } from "/shared/header.js";
+  import { mountCophubFooter } from "/shared/footer.js";
+  import { CONFIG } from "/shared/config.js";
+
+  mountCophubHeader();
+  mountCophubFooter();
+  const contato = document.getElementById("canal-suporte");
+  contato.href = "mailto:" + CONFIG.SUPORTE.EMAIL;
+  contato.textContent = "suporte do COPHUB (" + CONFIG.SUPORTE.EMAIL + ")";
+</script>
+</body>
+</html>

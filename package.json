@@ -1,0 +1,8 @@
+{
+  "name": "cophub",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Hub COPHUB (COPYCOM + SANA) — site estático + funções serverless (Vercel).",
+  "engines": { "node": ">=20" }
+}

@@ -1,0 +1,33 @@
+:root {
+  --bg-fundo: #f0f3f8;
+  --bg-card: #ffffff;
+  --cor-borda: #e2e8f0;
+  --texto-principal: #0f172a;
+  --texto-secundario: #64748b;
+  --btn-primario: #3d5a80;
+  --btn-secundario: #f1f5f9;
+  --input-borda: #cbd5e1;
+  --radius-borda-card: 12px;
+  --radius-borda-btn: 9px;
+  --card-dinamico-fontSize: clamp(11px, 1.2vw, 13px);
+  --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.05);
+  --shadow: 0 6px 14px -6px rgb(15 23 42 / 0.14);
+  --transition-padrao: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-tema: 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+  --caixa-sugestao: #b9822e;
+  --bg-input-hover: #e8eef6;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg-fundo: #090e17;
+  --bg-card: #121a2f;
+  --cor-borda: #1e293b;
+  --texto-principal: #f8fafc;
+  --texto-secundario: #94a3b8;
+  --btn-primario: #7c9cc4;
+  --btn-secundario: #1e293b;
+  --input-borda: #334155;
+  --caixa-sugestao: #d3a563;
+  --bg-input-hover: #1b2740;
+  color-scheme: dark;
+}

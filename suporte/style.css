@@ -1,0 +1,38 @@
+/* Estilos só da página de suporte. Tokens (cores, tema) vêm do /styles.css do hub. */
+.suporte { width: calc(100% - 28px); max-width: 860px; margin: 28px auto 32px; display: flex; flex-direction: column; gap: 18px; }
+.suporte h1 { font-size: 1.5rem; letter-spacing: -0.02em; }
+.suporte h2 { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--btn-primario); padding-bottom: 8px; border-bottom: 1px solid var(--cor-borda); margin-bottom: 10px; }
+.lead { color: var(--texto-secundario); font-size: 0.92rem; line-height: 1.5; }
+
+.busca { display: flex; flex-direction: column; gap: 6px; padding: 14px; background: var(--bg-card); border: 1px solid var(--cor-borda); border-radius: var(--radius-borda-card); box-shadow: var(--shadow-sm); }
+.busca label { font-weight: 600; font-size: 0.9rem; }
+.busca-linha { display: flex; gap: 8px; flex-wrap: wrap; }
+.busca input { flex: 1 1 260px; min-width: 0; padding: 10px 12px; font: inherit; font-size: 0.95rem; color: var(--texto-principal); background: var(--bg-fundo); border: 1px solid var(--input-borda); border-radius: var(--radius-borda-btn); }
+.busca input:focus { outline: 2px solid var(--btn-primario); outline-offset: 1px; }
+.btn-pri { padding: 10px 16px; font: inherit; font-size: 0.88rem; font-weight: 600; color: #fff; background: var(--btn-primario); border: 0; border-radius: var(--radius-borda-btn); cursor: pointer; white-space: nowrap; transition: filter var(--transition-padrao); }
+[data-theme="dark"] .btn-pri { color: #0b1220; }
+.btn-pri:hover { filter: brightness(1.1); }
+.resumo { min-height: 1.2em; font-size: 0.82rem; color: var(--texto-secundario); }
+
+.faq { display: flex; flex-direction: column; gap: 8px; }
+.faq-item { background: var(--bg-card); border: 1px solid var(--cor-borda); border-radius: var(--radius-borda-btn); box-shadow: var(--shadow-sm); }
+.faq-item[open] { border-color: var(--btn-primario); }
+.faq-item summary { cursor: pointer; padding: 11px 14px; font-weight: 600; font-size: 0.92rem; list-style: none; display: flex; justify-content: space-between; gap: 10px; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: '+'; color: var(--btn-primario); font-size: 1.1rem; line-height: 1; }
+.faq-item[open] summary::after { content: '−'; }
+.faq-resp { padding: 0 14px 12px; display: flex; flex-direction: column; gap: 8px; color: var(--texto-secundario); font-size: 0.88rem; line-height: 1.55; }
+.faq-link { align-self: flex-start; color: var(--btn-primario); font-weight: 600; text-decoration: none; }
+.faq-link:hover { text-decoration: underline; }
+.vazio { color: var(--texto-secundario); font-size: 0.88rem; padding: 6px 2px; }
+
+.cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.cartao { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; text-align: left; font: inherit; color: var(--texto-principal); background: var(--bg-card); border: 1px solid var(--cor-borda); border-radius: var(--radius-borda-btn); cursor: pointer; transition: border-color var(--transition-padrao), background-color var(--transition-padrao); }
+.cartao:hover { border-color: var(--btn-primario); background: var(--bg-input-hover); }
+.cartao span { font-size: 0.78rem; color: var(--texto-secundario); }
+
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: min(92vw, 460px); padding: 9px 16px; background: var(--texto-principal); color: var(--bg-card); border-radius: var(--radius-borda-btn); font-size: 0.84rem; box-shadow: var(--shadow); z-index: 1000; }
+.toast[hidden] { display: none; }
+
+.faq-fig{margin:12px 0}.faq-fig img{max-width:100%;border-radius:8px;border:1px solid #8884}
+.faq-resp .faq-link{display:inline-block;margin-right:12px}
