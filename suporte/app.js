@@ -97,4 +97,6 @@ $('form-duvida').addEventListener('submit', (e) => {
 $('btn-suporte').addEventListener('click', () => irParaTeams('suporte'));
 $('btn-ideia').addEventListener('click', () => irParaTeams('ideia'));
 
+// Vindo da busca rápida (Ctrl+K): /suporte/?q=...
+$('duvida').value = new URLSearchParams(location.search).get('q') || '';
 desenhar();

@@ -81,6 +81,20 @@ export function mountCophubHeader(options = {}) {
   mountCapiButton(document.getElementById("btnCapi"));
   montarMenuFuncoes(document.getElementById("btnCapi"));
   initMenu();
+  initBusca();
+}
+
+// Busca rápida (Ctrl+K): o código só é baixado no primeiro uso.
+let buscaLigada = false;
+function initBusca() {
+  if (buscaLigada) return;
+  buscaLigada = true;
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      import('./busca.js').then((m) => m.abrirBusca());
+    }
+  });
 }
 
 // O painel lateral só é baixado quando alguém abre o menu (ou passa o mouse por cima, para já ir esquentando).

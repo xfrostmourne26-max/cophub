@@ -108,7 +108,7 @@ export async function getSession() {
 }
 
 // Tenta de novo sozinho: a cada 10s enquanto não logado, e ao voltar para a aba.
-setInterval(() => { if (state.status !== 'conectado') conectar(); }, 10000);
+setInterval(() => { if (!document.hidden && state.status !== 'conectado') conectar(); }, 10000);
 setInterval(() => { if (state.status === 'conectado') getSupabaseToken(); }, 5 * 60 * 1000);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && state.status !== 'conectado') conectar();
