@@ -25,6 +25,9 @@ const NAT = Object.freeze({
   abandono:         'ABANDONO DE INCAPAZ',
   maustratos:       'MAUS-TRATOS',
   alarme:           'DISPARO DE ALARME',
+  invasaoAlarme:    'INVASAO DE ESTABELECIMENTO IND., COM., AGRICOLA / SABOTAGEM',
+  dano:             'DANO',
+  furtoQualificado: 'FURTO QUALIFICADO',
   disparo:          'DISPARO DE ARMA DE FOGO',
   trafico:          'ADQUIRIR / VENDER / FORNECER E OU PRODUZIR DROGAS',
   usoDrogas:        'DROGAS PARA O CONSUMO PESSOAL',
@@ -495,10 +498,22 @@ return [
       ['SIM', 'POSSUI IMAGENS'],
       ['NÃO', 'NÃO POSSUI IMAGENS']
     ]), { obrigatorio: true, pontoAntes: true }),
-    multi('visualizado', 'O QUE FOI VISUALIZADO?', ops([
-      'INDIVÍDUO NO LOCAL', 'MOVIMENTAÇÃO SUSPEITA', 'ARROMBAMENTO', 'DANOS AO PATRIMÔNIO',
-      'SUBTRAÇÃO DE OBJETOS', 'VIOLAÇÃO DE CAIXA ELETRÔNICO', ['OUTROS', 'OUTRAS ALTERAÇÕES']
-    ]), { mostrarSe: { campo: 'imagens', igual: 'SIM' }, pontoAntes: true, texto: 'VISUALIZA {valor}' }),
+    multi('visualizado', 'O QUE FOI VISUALIZADO?', [
+      op('INDIVÍDUO NO LOCAL', { natureza: [NAT.invasaoAlarme, NAT.invasaoCasa] }),
+      op('MOVIMENTAÇÃO SUSPEITA'),
+      op('ARROMBAMENTO', { natureza: [NAT.invasaoAlarme, NAT.invasaoCasa] }),
+      op('DANOS AO PATRIMÔNIO', { natureza: NAT.dano }),
+      op('SUBTRAÇÃO DE OBJETOS', { natureza: [NAT.furto, NAT.furtoFios] }),
+      op('VIOLAÇÃO DE CAIXA ELETRÔNICO', { natureza: NAT.furtoQualificado }),
+      op('OUTROS', '')
+    ], {
+      mostrarSe: { campo: 'imagens', igual: 'SIM' },
+      pontoAntes: true,
+      texto: 'VISUALIZA {valor}',
+      combinacoes: [
+        { opcoes: ['ARROMBAMENTO', 'SUBTRAÇÃO DE OBJETOS'], natureza: NAT.furtoQualificado }
+      ]
+    }),
     area('descricao-imagens', 'DESCRIÇÃO DAS IMAGENS', {
       mostrarSe: { campo: 'imagens', igual: 'SIM' },
       pontoAntes: true, texto: '{valor}'

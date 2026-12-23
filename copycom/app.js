@@ -561,7 +561,7 @@ function pecaDoCampo(c, ctx) {
       break;
     }
     case 'multi': {
-      const sel = f.opcoes.filter(o => v.includes(o.valor));
+      const sel = f.opcoes.filter(o => v.includes(o.valor) && o.texto !== '');
       if (!sel.length) return '';
       local.txt = juntar(sel.map(o => higiene(aplicarModelo(o.texto ?? o.rotulo, ctx, local))));
       tpl = f.texto ?? '{valor}';
@@ -658,7 +658,13 @@ function coletarNaturezas() {
     if (!c.visivel) return;
     if (temValor(c.get())) c.f.naturezas.forEach(n => add(n, ''));
     if (COM_OPCOES.includes(c.f.tipo)) {
-      opcoesMarcadasDoControle(c).forEach(o => o.naturezas.forEach(n => add(n, o.rotulo)));
+      const marcadas = opcoesMarcadasDoControle(c);
+      marcadas.forEach(o => o.naturezas.forEach(n => add(n, o.rotulo)));
+      c.f.combinacoes?.forEach(regra => {
+        if (regra.opcoes.every(valor => marcadas.some(o => o.valor === valor))) {
+          natNorm(regra).forEach(n => add(n, regra.opcoes.join(' + ')));
+        }
+      });
     }
   });
   return [...mapa.values()];
