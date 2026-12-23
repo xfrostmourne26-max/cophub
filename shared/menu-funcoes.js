@@ -1,8 +1,9 @@
 // Menu "Funções" do cabeçalho (COPHUB + Capi).
 // Para adicionar uma funcionalidade: crie um objeto { id, rotulo, montar(painel, fechar) } e inclua em ABAS.
 import { abaLayouts } from './layouts.js';
+import { abaExtensoes } from './extensoes.js';
 
-const ABAS = [abaLayouts];
+const ABAS = [abaLayouts, abaExtensoes];
 
 const CSS = `.fn-menu{position:fixed;z-index:1000;width:min(300px,calc(100vw - 16px));padding:10px;border-radius:12px;border:1px solid #8885;background:Canvas;color:CanvasText;box-shadow:0 10px 30px #0004}
 .fn-menu[hidden]{display:none}.fn-abas{display:flex;gap:4px;border-bottom:1px solid #8884;margin-bottom:8px}
