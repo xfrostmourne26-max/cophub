@@ -277,11 +277,11 @@ return [
       op('ATACOU PESSOA', 'ATACOU UMA PESSOA', { natureza: NAT.lesao })
     ], { pontoAntes: true, texto: 'INFORMA QUE O ANIMAL {valor}' }),
     lista('dono', 'PROPRIETÁRIO', [
-      op('CONHECIDO', 'INFORMA NÃO CONHECER O PROPRIETÁRIO DO ANIMAL'),
+      op('CONHECIDO', 'INFORMA CONHECER O PROPRIETÁRIO DO ANIMAL'),
       op('DESCONHECIDO', 'INFORMA NÃO CONHECER O PROPRIETÁRIO DO ANIMAL', {
-        palavrasChave: ['animal sem dono','animal abandonado', 'de rua'],
-        orientacao: 'Com ausensia de um responsável, oriente o solicitante e transfira para a Prefeitura (0156).'
-      }),
+        palavrasChave: ['animal sem dono', 'animal abandonado', 'de rua'],
+        orientacao: 'Com ausência de um responsável, oriente o solicitante e transfira para a Prefeitura (0156).'
+      })
     ], { pontoAntes: true }),
     BLOCO.recorrente(),
     BLOCO.solicitacao()
@@ -641,6 +641,19 @@ return [
       op('VIA INTERDITADA', 'INTERDITANDO A VIA'),
       op('FUMAÇA INVADINDO RESIDÊNCIAS', 'FUMAÇA INVADINDO RESIDÊNCIAS PRÓXIMAS')
     ], { pontoAntes: true, texto: 'INFORMA AINDA {valor}' }),
+    multi('sofrimento', 'SOFRIMENTO', ops([
+      ['DOENÇA RESPIRATÓRIA (SOLICITANTE)', 'POSSUIR DOENÇA RESPIRATÓRIA (ASMA, BRONQUITE, RINITE OU DPOC)'],
+      ['DOENÇA RESPIRATÓRIA (FAMILIAR)', 'TER FAMILIAR COM DOENÇA RESPIRATÓRIA (ASMA, BRONQUITE, RINITE OU DPOC)'],
+      ['FALTA DE AR / INTOXICAÇÃO', 'DIFICULDADE PARA RESPIRAR / SINTOMAS DE INTOXICAÇÃO'],
+      ['CRIANÇAS / FILHOS PEQUENOS', 'CRIANÇAS / FILHOS PEQUENOS NO LOCAL'],
+      ['BEBÊ RECÉM-NASCIDO', 'BEBÊ RECÉM-NASCIDO NO LOCAL'],
+      ['IDOSOS', 'IDOSOS NO LOCAL'],
+      ['GESTANTE', 'GESTANTE NO LOCAL'],
+      ['PESSOA ACAMADA / DOENTE', 'PESSOA ACAMADA OU DOENTE NO LOCAL'],
+      ['RECUPERAÇÃO DE DOENÇA / CIRURGIA', 'RECUPERAÇÃO DE DOENÇA OU CIRURGIA'],
+      ['PESSOA COM DEFICIÊNCIA / AUTISTA', 'PESSOA COM DEFICIÊNCIA OU AUTISTA NO LOCAL'],
+      ['ANIMAIS DE ESTIMAÇÃO', 'ANIMAIS DE ESTIMAÇÃO SENDO AFETADOS PELA FUMAÇA']
+    ]), { pontoAntes: true, texto: 'RELATA SOFRIMENTO POR CONTA DE {valor}' }),
     lista('acionamento', 'ÓRGÃOS ACIONADOS', ops([
       ['BOMBEIROS ACIONADOS', 'CORPO DE BOMBEIROS JÁ ACIONADO'],
       ['NÃO ACIONADOS', 'CORPO DE BOMBEIROS AINDA NÃO ACIONADO'],
@@ -652,7 +665,10 @@ return [
     id: 'emissao-fumaca-incendio',
     icone: 'fa-solid fa-fire',
     cor: '#ea580c',
-    palavrasChave: ['fumaca', 'fumaça', 'incendio', 'incêndio', 'fogo', 'queimada', 'queima', 'labareda', 'bombeiro', 'gas'],
+    palavrasChave: [
+      'fumaca', 'fumaça', 'incendio', 'incêndio', 'fogo', 'queimada', 'queima', 'labareda', 'bombeiro', 'gas',
+      'respiratoria', 'respiratória', 'asma', 'bronquite', 'crianca', 'criança', 'idoso', 'sofrimento'
+    ],
     natureza: NAT.incendio
   }),
 
@@ -852,7 +868,8 @@ return [
       ...ops([
         'SOM ALTO', 'SOM AUTOMOTIVO', 'CARRO DE SOM', 'KARAOKE', 'MÚSICA AO VIVO', 'FESTA',
         'GRITARIA', 'ALGAZARRA', 'FALADEIRA', 'DISCUSSÕES', 'FOGOS', 'BOMBINHA',
-        'MOTOCICLETA', 'AUTOMÓVEL', 'LATIDOS', 'CULTO RELIGIOSO', 'MAQUINÁRIO', 'OBRA',
+        'MOTOCICLETA', 'MOTOCICLETA SEM ESCAPAMENTO', 'CORTE DE GIRO', 'AUTOMÓVEL',
+        'LATIDOS', 'CULTO RELIGIOSO', 'MAQUINÁRIO', 'OBRA',
         'ALARME DISPARADO', 'MANIFESTAÇÃO', 'ATOS LIBIDINOSOS', 'CHURRASCO'
       ], { natureza: NAT.sossego }),
       op('BRIGAS', { natureza: [NAT.sossego, NAT.viasFato] }),
@@ -881,11 +898,12 @@ return [
       ...ops(['TENTOU CONTATO', 'TENTOU CONTATO E FOI IGNORADO', 'NÃO TENTOU CONTATO']),
       op('TENTOU CONTATO E SOFREU AMEAÇA', { natureza: NAT.ameaca })
     ], { pontoAntes: true, texto: '{valor}' }),
-    multi('consumo', 'CONSUMO', [
-      op('ÁLCOOL'),
-      op('ENTORPECENTES', { natureza: NAT.usoDrogas })
-    ], { pontoAntes: true, texto: 'ESTARIAM CONSUMINDO {valor} NO LOCAL' }),
-    BLOCO.recorrente(),
+    multi('outros', 'OUTROS', [
+      op('RECORRENTE', 'É RECORRENTE'),
+      op('TEM MENORES NO LOCAL', 'HÁ MENORES NO LOCAL'),
+      op('ÁLCOOL', 'HÁ CONSUMO DE ÁLCOOL'),
+      op('ENTORPECENTES', 'HÁ CONSUMO DE ENTORPECENTES', { natureza: NAT.usoDrogas })
+    ], { pontoAntes: true, texto: 'INFORMA QUE {valor}' }),
     multi('sofrimento', 'SOFRIMENTO', ops([
       'FILHOS PEQUENOS', 'FILHOS AUTISTAS', 'BEBÊ RECÉM-NASCIDO',
       'PARENTES IDOSOS', 'FAMILIAR IDOSO', 'FAMILIAR AUTISTA', 'FAMILIAR DOENTE', 'FAMILIAR GESTANTE',
@@ -910,7 +928,8 @@ return [
     cor: '#3b82f6',
     palavrasChave: [
       'sossego', 'perturbação', 'perturbacao', 'barulho', 'som', 'gritaria', 'faladeira', 'drogas', 'briga', 'discussão',
-      'motor', 'automotivo', 'carro', 'festa', 'paredão', 'latido', 'cachorro', 'igreja', 'culto', 'fogos'
+      'motor', 'automotivo', 'carro', 'moto', 'motocicleta', 'escapamento', 'corte de giro',
+      'festa', 'paredão', 'latido', 'cachorro', 'igreja', 'culto', 'fogos', 'menores'
     ]
   }),
 
@@ -1114,7 +1133,7 @@ return [
       'buscar roupas', 'acompanhamento', 'violencia domestica', 'violência doméstica',
       'separacao', 'separação', 'medida protetiva', 'maria da penha', 'ex-marido', 'ex-companheiro', 'ex-esposa'
     ],
-    natureza: NAT.retiradaPertences
+    natureza: NAT.retirada
   })
 
 ];
