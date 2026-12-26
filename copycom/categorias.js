@@ -11,6 +11,7 @@ const NAT = Object.freeze({
   lesao:            'LESAO CORPORAL',
   violDomestica:    'LESAO CORPORAL - VIOLENCIA DOMESTICA E FAMILIAR',
   descMedida:       'DESCUMPRIMENTO DE MEDIDA PROTETIVA (ART. 24-A LEI 11.340/06)',
+  descMedidaMulher: 'MULHER - DESCUMPRIR DECISÃO JUDICIAL QUE DEFERE MEDIDAS PROTETIVAS DE URGÊNCIA',
   ameaca:           'AMEACA',
   viasFato:         'VIAS DE FATO',
   desaparecimento:  'DESAPARECIMENTO DE PESSOA - SEM ILICITUDE',
@@ -337,6 +338,58 @@ return [
     cor: '#0284c7',
     palavrasChave: ['apoio', 'samu', 'siate', 'bombeiro', 'guarda municipal', 'conselho tutelar', 'defesa civil', 'oficial de justica', 'obm', 'opm', 'mandado'],
     natureza: NAT.apoio
+  }),
+
+  categoria('Atividade Suspeita', 'Averiguação de suspeitos', [
+    lista('alvo', 'SUSPEITO(S)', ops([
+      ['INDIVÍDUO DESCONHECIDO', 'UM INDIVÍDUO DESCONHECIDO'],
+      ['INDIVÍDUOS DESCONHECIDOS', 'INDIVÍDUOS DESCONHECIDOS'],
+      ['SUSPEITO CONHECIDO', 'UM SUSPEITO CONHECIDO'],
+      ['GRUPO DE SUSPEITOS', 'UM GRUPO DE SUSPEITOS']
+    ]), { obrigatorio: true, texto: 'SOLICITANTE INFORMA ATIVIDADE DE {valor}' }),
+    numero('qtd', 'QUANTIDADE (SE INFORMADA)', {
+      min: 0,
+      placeholder: 'Ex.: 1',
+      texto: '({valor} {valor|PESSOA|PESSOAS})',
+      textoZero: ''
+    }),
+    multi('conduta', 'ATIVIDADE / COMPORTAMENTO', [
+      ...ops([
+        ['SENTADO EM FRENTE A IMÓVEIS VAZIOS', 'NO QUAL ESTARIA SENTADO EM FRENTE A RESIDÊNCIAS VAZIAS OU SEM MORADORES NO MOMENTO (EX.: PERÍODO DE FÉRIAS)'],
+        ['OBSERVANDO RESIDÊNCIAS', 'OBSERVANDO RESIDÊNCIAS'],
+        ['CIRCULANDO REPETIDAMENTE', 'CIRCULANDO REPETIDAMENTE PELO LOCAL'],
+        ['ESCONDIDO NO LOCAL', 'ESCONDIDO NO LOCAL'],
+        ['COM OBJETOS SUSPEITOS', 'PORTANDO OBJETOS SUSPEITOS']
+      ]),
+      op('TENTANDO ABRIR VEÍCULOS', 'TENTANDO ABRIR VEÍCULOS', { natureza: NAT.furto }),
+      op('FURTANDO FIOS / CABOS', 'FURTANDO FIOS / CABOS', { natureza: NAT.furtoFios }),
+      op('ESCALANDO MURO', 'ESCALANDO MURO', { natureza: NAT.invasaoCasa }),
+      op('USANDO DROGAS', 'CONSUMINDO DROGAS', { natureza: NAT.usoDrogas })
+    ], { pontoAntes: true, texto: '{valor}' }),
+    ...BLOCO.local(false),
+    area('descricao-suspeito', 'DESCRIÇÃO DO SUSPEITO', {
+      pontoAntes: true,
+      placeholder: 'Ex.: MASCULINO, ALTO, MAGRO, BRANCO, BERMUDA VERDE, CAMISA VERDE, CHINELO, BONÉ BRANCO...',
+      texto: 'DESCRIÇÃO: {valor}'
+    }),
+    BLOCO.veiculo('veiculo-suspeito', 'VEÍCULO (SE HOUVER)'),
+    lista('desloc', 'DESLOCAMENTO', ops(['A PÉ', 'DE BICICLETA', 'DE MOTOCICLETA', 'DE AUTOMÓVEL']),
+      { pontoAntes: true, texto: 'DESLOCAMENTO: {valor}' }),
+    lista('estado', 'SITUAÇÃO', ops([
+      ['NAS PROXIMIDADES', 'O MESMO AINDA SE ENCONTRA NAS PROXIMIDADES'],
+      ['AINDA NO LOCAL', 'O MESMO AINDA SE ENCONTRA NO LOCAL'],
+      ['JÁ NÃO ESTÁ NO LOCAL', 'O MESMO JÁ NÃO SE ENCONTRA NO LOCAL']
+    ]), { pontoAntes: true, texto: '{valor}' }),
+    BLOCO.solicitacao()
+  ], {
+    id: 'atividade-suspeita',
+    icone: 'fa-solid fa-user-secret',
+    cor: '#475569',
+    palavrasChave: [
+      'atividade suspeita', 'suspeito', 'suspeita', 'atitude suspeita', 'averiguacao',
+      'rondando', 'pessoa estranha', 'casa vazia', 'ferias', 'férias', 'descricao'
+    ],
+    natureza: NAT.suspeito
   }),
 
   categoria('Ato Obsceno', 'Ultraje Público ao Pudor', [
@@ -933,33 +986,70 @@ return [
     ]
   }),
 
-  categoria('Pessoa Suspeita', 'Averiguação', [
-    numero('qtd', 'QUANTIDADE', {
-      obrigatorio: true,
-      placeholder: 'Ex.: 2',
-      texto: 'SOLICITANTE INFORMA {valor} {valor|INDIVÍDUO|INDIVÍDUOS} EM ATITUDE SUSPEITA'
-    }),
+  categoria('Quebra de Medida Protetiva', 'Descumprimento de MPU — Lei Maria da Penha', [
+    lista('vitima-mpu', 'VÍTIMA', ops([
+      ['SOLICITANTE', 'QUE A SOLICITANTE'],
+      ['FAMILIAR', 'QUE UM FAMILIAR DO SEXO FEMININO'],
+      ['FILHA', 'QUE SUA FILHA'],
+      ['MÃE', 'QUE SUA MÃE'],
+      ['IRMÃ', 'QUE SUA IRMÃ'],
+      ['OUTRA MULHER', 'QUE OUTRA MULHER']
+    ]), { obrigatorio: true, texto: 'SOLICITANTE INFORMA {valor} POSSUI MEDIDA PROTETIVA DE URGÊNCIA' }),
+
+    lista('status-mpu', 'SITUAÇÃO DA MEDIDA', ops([
+      ['VIGENTE / ATIVA', 'DECISÃO JUDICIAL VIGENTE'],
+      ['POSSUI CÓPIA / PRINT', 'COMPROVANTE EM MÃOS'],
+      ['NÃO SABE INFORMAR', 'SEM CONFIRMAR VIGÊNCIA NO MOMENTO']
+    ]), { pontoAntes: true, texto: 'STATUS DA MPU: {valor}' }),
+
+    lista('parte-contraria', 'AUTOR / PARTE CONTRÁRIA', ops(AUTORES_FAMILIARES),
+      { obrigatorio: true, pontoAntes: true, texto: 'DESCUMPRIDA POR {valor}' }),
+
+    multi('conduta-mpu', 'FORMA DE DESCUMPRIMENTO', ops([
+      ['APROXIMAÇÃO INDEVIDA', 'APROXIMAÇÃO INDEVIDA DA VÍTIMA'],
+      ['CONTATO POR TELEFONE / MENSAGEM', 'CONTATO POR LIGAÇÃO, WHATSAPP OU REDES SOCIAIS'],
+      ['CONTATO POR TERCEIROS', 'CONTATO / RECADO POR INTERPOSTA PESSOA'],
+      ['PRESENÇA NO LOCAL / IMÓVEL', 'PRESENÇA NO IMÓVEL / ENTORNO PROIBIDO'],
+      ['PERSEGUIÇÃO / CAMPANA', 'PERSEGUIÇÃO OU CAMPANA NAS PROXIMIDADES'],
+      ['DESCUMPRIMENTO DE AFASTAMENTO DO LAR', 'RECUSA EM DEIXAR O LAR / AFASTAMENTO DESCUMPRIDO']
+    ]), { obrigatorio: true, pontoAntes: true, texto: 'RELATA {valor}' }),
+
     ...BLOCO.local(false),
-    multi('conduta', 'COMPORTAMENTO', [
-      ...ops(['OBSERVANDO RESIDÊNCIAS', 'CIRCULANDO REPETIDAMENTE PELO LOCAL', 'ESCONDIDO NO LOCAL', 'COM OBJETOS SUSPEITOS']),
-      op('TENTANDO ABRIR VEÍCULOS', { natureza: NAT.furto }),
-      op('FURTANDO FIOS / CABOS', { natureza: NAT.furtoFios }),
-      op('ESCALANDO MURO', { natureza: NAT.invasaoCasa }),
-      op('USANDO DROGAS', { natureza: NAT.usoDrogas })
-    ], { pontoAntes: true, texto: 'COMPORTAMENTO OBSERVADO: {valor}' }),
-    lista('desloc', 'DESLOCAMENTO', ops(['A PÉ', 'DE BICICLETA', 'DE MOTOCICLETA', 'DE AUTOMÓVEL']),
-      { pontoAntes: true, texto: 'DESLOCAMENTO: {valor}' }),
-    BLOCO.descricao('descricao', 'DESCRIÇÃO', {
-      placeholder: 'Roupas, características, placa do veículo...',
+
+    multi('agravantes-mpu', 'AGRAVANTES / CRIMES CONEXOS', [
+      op('AMEAÇAS', 'AMEAÇAS NO MOMENTO', { natureza: NAT.ameaca }),
+      op('AGRESSÃO FÍSICA', 'AGRESSÃO FÍSICA / LESÃO CORPORAL', { natureza: NAT.violDomestica }),
+      op('DANO AO PATRIMÔNIO', 'DANO AO PATRIMÔNIO', { natureza: NAT.dano }),
+      op('INVASÃO DE DOMICÍLIO', 'INVASÃO / FORÇANDO ENTRADA', { natureza: NAT.invasaoCasa }),
+      op('CRIANÇAS NO LOCAL', 'CRIANÇAS NO LOCAL'),
+      op('ARMADO', 'AUTOR APARENTEMENTE ARMADO'),
+      op('ALCOOLIZADO', 'AUTOR ALCOOLIZADO'),
+      op('DROGAS', 'AUTOR SOB EFEITO DE DROGAS')
+    ], { pontoAntes: true, texto: 'CONSTA AINDA {valor}' }),
+
+    area('descricao-autor-mpu', 'DESCRIÇÃO DO AUTOR', {
+      pontoAntes: true,
+      placeholder: 'Ex.: MASCULINO, CAMISETA PRETA, CALÇA JEANS, TATUAGEM NO BRAÇO...',
       texto: 'DESCRIÇÃO: {valor}'
     }),
-    lista('estado', 'SITUAÇÃO', ops(['AINDA NO LOCAL', 'JÁ NÃO ESTÁ NO LOCAL']), { pontoAntes: true, texto: 'SITUAÇÃO: {valor}' }),
+
+    BLOCO.veiculo('veiculo-mpu', 'VEÍCULO (SE HOUVER)'),
+
+    BLOCO.situacao([
+      ['NAS PROXIMIDADES', 'INFORMA QUE O AUTOR ESTÁ NAS PROXIMIDADES']
+    ]),
+
+    BLOCO.recorrente(),
     BLOCO.solicitacao()
   ], {
-    icone: 'fa-solid fa-user-secret',
-    cor: '#475569',
-    palavrasChave: ['suspeito', 'suspeita', 'atitude suspeita', 'averiguacao', 'rondando', 'pessoa estranha'],
-    natureza: NAT.suspeito
+    id: 'quebra-de-medida-protetiva',
+    icone: 'fa-solid fa-shield-halved',
+    cor: '#be123c',
+    palavrasChave: [
+      'quebra de medida protetiva', 'descumprimento de medida protetiva', 'mpu',
+      'medida protetiva', 'maria da penha', 'decisao judicial', 'aproximacao', 'ex-marido', 'ex-companheiro'
+    ],
+    natureza: NAT.descMedidaMulher
   }),
 
   categoria('Vias de Fato', 'Contravenção Penal', [
@@ -1063,7 +1153,7 @@ return [
       op('POSSUI MEDIDA PROTETIVA', 'INFORMA POSSUIR MEDIDA PROTETIVA DE URGÊNCIA VIGENTE'),
       op('SOLICITADA / EM ANDAMENTO', 'INFORMA TER SOLICITADO MEDIDA PROTETIVA (EM ANDAMENTO)'),
       op('NÃO POSSUI', 'INFORMA NÃO POSSUIR MEDIDA PROTETIVA'),
-      op('DESCUMPRIMENTO NO LOCAL', 'INFORMA QUE O ENVOLVIDO ESTÁ DESCUMPRINDO MEDIDA PROTETIVA NO LOCAL', { natureza: NAT.descMedida })
+      op('DESCUMPRIMENTO NO LOCAL', 'INFORMA QUE O ENVOLVIDO ESTÁ DESCUMPRINDO MEDIDA PROTETIVA NO LOCAL', { natureza: NAT.descMedidaMulher })
     ], { pontoAntes: true }),
 
     lista('envolvido-local', 'ENVOLVIDO NO LOCAL?', ops([
