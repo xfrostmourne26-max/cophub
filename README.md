@@ -80,3 +80,13 @@ Rodapé: `mountCophubFooter()` (completo) ou `mountCophubFooter({ discreet: true
 
 **Página → Capi** (`shared/capi-bridge.js`): `{source:'cophub', id, type, ...}` → `{source:'capi-bridge', id, ok, ...}`:
 `ping`, `abrir-teams-chat` ({url}), `colar-sistema` ({texto}).
+
+## Informações que o Capi sabe (`capi-conhecimento.json`)
+
+Copie uma linha, edite, faça o commit: a Vercel publica e o Capi lê a versão nova em até 1 hora (sem atualizar na loja).
+
+```json
+{"titulo": "Nome", "numero": "0000", "palavras": ["termos", "que o operador digita"], "texto": "Explicação."}
+```
+
+`numero` é opcional. Separe os itens com vírgula (sem vírgula depois do último). O arquivo é **público**: não coloque dados pessoais ou sigilosos.

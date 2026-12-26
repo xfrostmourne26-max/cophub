@@ -1,10 +1,9 @@
 // Configuração única do hub (lida por header.js, drawer.js, teams-tab.js e capi-install.js).
 export const CONFIG = {
-  // Extensão Capi: instalação manual pelo GitHub. A versão publicada é a do manifest.json da branch main.
+  // Extensão Capi, publicada na Chrome Web Store (o ID é fixo para todos os usuários).
   CAPI: {
-    REPO: 'https://github.com/xfrostmourne26-max/capi-delta',
-    ZIP: 'https://github.com/xfrostmourne26-max/capi-delta/archive/refs/heads/main.zip',
-    MANIFEST: 'https://raw.githubusercontent.com/xfrostmourne26-max/capi-delta/main/manifest.json'
+    ID: 'bbhanmbjdldaeikkdgnbhfoflhfpamnb',
+    LOJA: 'https://chromewebstore.google.com/detail/capi-delta/bbhanmbjdldaeikkdgnbhfoflhfpamnb'
   },
 
   // Quem atende "Pedir suporte", "Tenho uma ideia" e "Tenho uma dúvida" (chat no Microsoft Teams).

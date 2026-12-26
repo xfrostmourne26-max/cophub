@@ -1,5 +1,13 @@
 import { montarMenuFuncoes } from './menu-funcoes.js';
 import { mountCapiButton } from "./capi-install.js";
+import { abrirTeams } from "./teams-tab.js";
+
+// Cards e menu lateral apontam para o Teams: usa a aba já aberta em vez de criar outra.
+document.addEventListener("click", (e) => {
+  if (!e.target.closest?.('a[href="https://teams.cloud.microsoft/"]')) return;
+  e.preventDefault();
+  abrirTeams();
+});
 
 export function mountCophubHeader(options = {}) {
   // start / center / tools: elementos da própria página que passam a morar no header único.

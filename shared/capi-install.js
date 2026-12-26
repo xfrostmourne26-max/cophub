@@ -1,52 +1,76 @@
-// Botão "Instalar / Atualizar o Capi" (extensão). Instalação manual pelo GitHub.
+// Botão do Capi no cabeçalho: instala pela Chrome Web Store e antecipa a atualização da versão instalada.
 import { CONFIG } from './config.js';
 
-const C = CONFIG.CAPI;
-const novaQue = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }) > 0;
+const { ID, LOJA } = CONFIG.CAPI;
+const raiz = document.documentElement;
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// O content script do Capi grava a versão instalada no <html> (funciona com instalação manual).
-const instalada = () => document.documentElement.dataset.capiVersion || '';
+// Fala direto com a extensão da loja (externally_connectable no manifest dela). null = não respondeu.
+const enviar = (type, ms = 1500) => new Promise((resolve) => {
+  const fim = (r) => { clearTimeout(timer); resolve(r || null); };
+  const timer = setTimeout(fim, ms);
+  try { chrome.runtime.sendMessage(ID, { type }, (r) => fim(chrome.runtime.lastError ? null : r)); }
+  catch (_) { fim(); } // Capi não instalado ou navegador sem suporte
+});
 
-function baixarZip(url) {
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = '';
-  a.rel = 'noopener';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+// Versão da extensão OFICIAL ('' se não houver).
+async function versaoDaLoja() {
+  const r = await enviar('PING_EXTENSION');
+  if (r?.version) return r.version;
+  // Instalada depois de a página abrir: só o hub-bridge.js (injetado pelo Capi) consegue avisar.
+  return raiz.dataset.capiId === ID ? raiz.dataset.capiVersion : '';
 }
 
-export async function mountCapiButton(btn) {
+export function mountCapiButton(btn) {
   if (!btn) return;
-  let ultima = '';
+  let versao = '';
+  let ocupado = false;
+  let recarregar = false;
 
-  const pintar = () => {
-    const v = instalada();
-    const velha = v && ultima && novaQue(ultima, v);
-    btn.textContent = !v
-      ? 'Baixar o Capi 🦫'
-      : velha
-        ? `Atualizar o Capi (v${ultima})`
-        : `Capi v${v}${ultima ? ' ✓' : ''}`;
-    btn.title = !v
-      ? 'Baixar o .zip e instalar manualmente'
-      : velha
-        ? `Você tem a v${v} — clique para baixar a v${ultima}`
-        : `Baixar novamente a versão mais recente${ultima ? ` (v${ultima})` : ''}`;
-  };
+  const mostrar = (texto, dica = texto) => { btn.textContent = texto; btn.title = dica; };
 
-  btn.addEventListener('click', () => baixarZip(C.ZIP));
+  async function pintar() {
+    if (ocupado || recarregar) return;
+    versao = await versaoDaLoja();
+    if (ocupado || recarregar) return;
+    if (versao) mostrar(`Capi v${versao} ↻`, 'Procurar atualização');
+    else if (raiz.dataset.capiVersion) mostrar('Instalar o Capi oficial', 'Você usa a instalação manual antiga: instale pela Chrome Web Store e remova a antiga em chrome://extensions');
+    else mostrar('Instalar o Capi 🦫', 'Instalar pela Chrome Web Store');
+  }
 
-  new MutationObserver(pintar).observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['data-capi-version']
+  async function atualizar() {
+    ocupado = true;
+    mostrar('Verificando…');
+    const r = await enviar('UPDATE_NOW', 15000);
+    const status = r?.storeStatus || r?.status;
+    if (r?.updating) {
+      mostrar('Atualizando o Capi…');
+      for (let i = 0; i < 30; i++) {
+        await pausa(2000);
+        const nova = (await enviar('PING_EXTENSION'))?.version;
+        if (nova && nova !== versao) {
+          recarregar = true;
+          mostrar(`Capi v${nova} ✓ Recarregar`, 'Clique para recarregar a página e reconectar o Capi');
+          break;
+        }
+      }
+      if (!recarregar) mostrar('Atualização em andamento', 'O Chrome está baixando; recarregue a página em alguns minutos');
+    } else if (!r || status === 'error') mostrar('Não deu para verificar', 'Recarregue a página e tente de novo');
+    else if (status === 'throttled') mostrar('Tente mais tarde', 'O Chrome limita a frequência dessa checagem');
+    else mostrar(`Capi v${versao} ✓`, 'Já é a versão mais recente disponível na loja');
+    if (!recarregar) await pausa(4000);
+    ocupado = false;
+    pintar();
+  }
+
+  btn.addEventListener('click', () => {
+    if (ocupado) return;
+    if (recarregar) location.reload();
+    else if (versao) atualizar();
+    else window.open(LOJA, '_blank', 'noopener');
   });
 
+  new MutationObserver(pintar).observe(raiz, { attributes: true, attributeFilter: ['data-capi-version'] });
+  window.addEventListener('focus', pintar); // volta da loja já com o Capi instalado
   pintar();
-
-  try {
-    ultima = (await (await fetch(C.MANIFEST, { cache: 'no-store' })).json()).version;
-    pintar();
-  } catch (_) { /* sem GitHub: mostra só a versão instalada */ }
 }

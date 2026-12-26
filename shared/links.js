@@ -6,6 +6,7 @@ export const MODULOS = [
   {
     titulo: 'HUB',
     links: [
+      { nome: 'TEAMS', desc: 'Abre o Microsoft Teams, reaproveitando a aba que já estiver aberta.', href: 'https://teams.cloud.microsoft/' },
       { nome: 'SANA', desc: 'Sistema de Auxílio e Nível de Atendimento: naturezas, alinhamentos gerais e monitoria de qualidade.', href: '/sana/', interno: true },
       { nome: 'SUPORTE', desc: 'Dúvidas frequentes, ideias e ajuda direto pelo Teams.', href: '/suporte/', interno: true },
       { nome: 'POLÍTICAS DO CAPI', desc: 'Consulte a política de privacidade da extensão Capi.', href: '/privacidade/', interno: true },

@@ -1,0 +1,7 @@
+[
+  {"titulo": "Policial militar", "palavras": ["policial militar", "policial", "pm", "96190", "190"], "texto": "Transferir para um policial militar.", "numero": "96190"},
+  {"titulo": "SAMU", "palavras": ["samu", "ambulancia", "0192", "192"], "texto": "Urgência médica.", "numero": "0192"},
+  {"titulo": "SIATE", "palavras": ["siate", "bombeiro", "bombeiros", "0193", "193"], "texto": "Trauma e resgate (Corpo de Bombeiros).", "numero": "0193"},
+  {"titulo": "Guarda Municipal", "palavras": ["guarda municipal", "guarda", "gm", "0153", "153"], "texto": "Transferir para a Guarda Municipal.", "numero": "0153"},
+  {"titulo": "Cidades da Grande Curitiba com Guarda Municipal", "palavras": ["tem guarda", "cidades com guarda", "quais cidades", "municipios com guarda"], "texto": "Lista PARCIAL (conferir antes de usar): Curitiba, São José dos Pinhais, Fazenda Rio Grande, Colombo, Almirante Tamandaré, Campo Magro. Cidade fora da lista não significa que não tem."}
+]

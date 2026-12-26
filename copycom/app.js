@@ -857,7 +857,7 @@ async function colarNoSistema() {
   const texto = $('saida').value.trim();
   if (!texto || colando) return;
   if (!capiInstalado()) {
-    aviso('Para colar direto no SADE é preciso ter o Capi instalado (botão "Baixar o Capi" no topo). Use "Copiar texto" por enquanto.', 4800);
+    aviso('Para colar direto no SADE é preciso ter o Capi instalado (botão "Instalar o Capi" no topo). Use "Copiar texto" por enquanto.', 4800);
     return;
   }
   colando = true; $('btn-colar-sade').disabled = true;

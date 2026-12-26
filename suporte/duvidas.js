@@ -11,8 +11,8 @@
 window.COPHUB_DUVIDAS = [
   {
     pergunta: 'Como instalo o Capi (a capivara)?',
-    resposta: 'Clique no botão "Baixar o Capi 🦫" no topo de qualquer página do COPHUB e baixe o .zip.\nDescompacte, abra chrome://extensions (ou edge://extensions), ligue o "Modo do desenvolvedor", clique em "Carregar sem compactação" e escolha a pasta descompactada.\nDepois recarregue as páginas do COPHUB (F5): o botão passa a mostrar a versão instalada.',
-    palavrasChave: ['extensao', 'capivara', 'instalar', 'baixar', 'zip']
+    resposta: 'Clique no botão "Instalar o Capi 🦫" no topo do COPHUB e, na Chrome Web Store, em "Usar no Chrome".\nSe você usava a versão antiga (.zip), remova-a em chrome://extensions para não ficar com duas.\nO Chrome atualiza o Capi sozinho; clicar no botão do site antecipa a checagem.',
+    palavrasChave: ['extensao', 'capivara', 'instalar', 'baixar', 'atualizar', 'loja']
   },
   {
     pergunta: 'Como colar o texto do Copycom direto no SADE?',
