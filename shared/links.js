@@ -35,7 +35,7 @@ export const MODULOS = [
     links: [
       { nome: 'COPYCOM', desc: 'Gerador de textos de ocorrências. Busque por categoria ou por qualquer opção dentro delas.', href: '/copycom/', interno: true },
       { nome: 'PAUSAS', desc: 'Acompanhe suas pausas.', href: 'https://analyst-relief-app.lovable.app' },
-      { nome: 'FÉRIAS', desc: 'Em breve...' }
+      { nome: 'FÉRIAS', desc: 'Intenção de Férias.', href:'https://leave-flow-planner.lovable.app' }
     ]
   }
 ];
