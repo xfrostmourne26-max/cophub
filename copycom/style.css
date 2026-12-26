@@ -96,13 +96,36 @@ main{width:calc(100% - 28px);max-width:1360px;margin:.9em auto 2.4em;font-size:c
 .avisos{margin-top:.75em;border:1px solid color-mix(in srgb,var(--warn) 45%,var(--line));border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 8%,var(--paper));padding:.6em .85em;font-size:.86em;border-radius:var(--r)}
 .avisos ul{margin:.35em 0 0;padding-left:1.2em}
 
-.grade-categorias{display:grid;grid-template-columns:repeat(auto-fill,minmax(15.5em,1fr));gap:8px}
+.grade-categorias{display:grid;grid-template-columns:repeat(auto-fill,minmax(15.5em,1fr));gap:8px;grid-auto-rows:1fr}
 .cat-item{display:flex;align-items:center;gap:.7em;padding:.62em .78em;text-align:left;border:1px solid var(--line);border-left:3px solid var(--cat-cor,var(--accent));border-radius:var(--r-lg);background:var(--paper);background-image:none;box-shadow:var(--shadow);font-size:.92em;font-weight:500;line-height:1.28;transition:background .14s ease,border-color .14s ease,opacity .14s ease,transform .12s ease}
 .cat-item:hover{background:color-mix(in srgb,var(--cat-cor,var(--accent)) 5.5%,var(--paper));border-color:color-mix(in srgb,var(--cat-cor,var(--accent)) 45%,var(--line));border-left-color:var(--cat-cor,var(--accent));transform:translateY(-1px)}
 .cat-item:hover .cat-badge{background:var(--cat-cor,var(--accent));color:#fff}
 .cat-item:active{transform:translateY(0)}
 .cat-item .cat-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .cat-item.apagado{opacity:.26}
+
+/* ===== ORGANIZAR CATEGORIAS ===== */
+.secao-linha{display:flex;align-items:center;gap:.8em;margin:1.15em 0 .6em}
+.secao-linha .secao-titulo{margin:0}
+.organizar{position:relative}
+.menu-organizar{position:absolute;z-index:20;top:calc(100% + 4px);left:0;display:flex;flex-direction:column;min-width:17em;padding:4px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.menu-organizar.hidden{display:none}
+.menu-organizar button{border:0;background:none;text-align:left;padding:.45em .7em;font-size:.88em;border-radius:var(--r)}
+.menu-organizar button:hover{background:var(--soft)}
+.menu-organizar button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.grade-categorias{padding:2px}
+.grade-categorias[data-layout="coluna"]{grid-template-columns:minmax(0,32em);max-height:calc(100vh - 15em);overflow-y:auto}
+.grade-categorias[data-layout="col-2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grade-categorias[data-layout="col-3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grade-categorias[data-layout="col-4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.grade-categorias[data-layout^="linha"]{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:15.5em;overflow-x:auto;padding-bottom:10px}
+.grade-categorias[data-layout="linha-2"]{grid-template-rows:repeat(2,1fr)}
+.grade-categorias[data-layout="linha-3"]{grid-template-rows:repeat(3,1fr)}
+.grade-categorias[data-layout="compacta"]{grid-template-columns:repeat(auto-fill,minmax(11.5em,1fr));gap:4px}
+.grade-categorias[data-layout="compacta"] .cat-item{padding:.3em .5em;gap:.45em;font-size:.82em}
+.grade-categorias[data-layout="blocos"]{grid-template-columns:repeat(auto-fill,minmax(9.5em,1fr))}
+.grade-categorias[data-layout="blocos"] .cat-item{flex-direction:column;justify-content:center;text-align:center;padding:1em .6em;border-left-width:1px;border-top:3px solid var(--cat-cor,var(--accent))}
+.grade-categorias[data-layout="blocos"] .cat-badge{zoom:1.35}
 
 /* ===== TELA DO GERADOR ===== */
 .cat-cabecalho{display:flex;align-items:center;gap:.85em;flex-wrap:wrap;margin:.95em 0 .85em;padding:.55em .8em;background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--cat-cor,var(--accent));border-radius:var(--r-lg);box-shadow:var(--shadow)}
@@ -189,5 +212,6 @@ h1.title .cat-badge{width:1.85em;height:1.85em;font-size:.86em}
   .page-bar{flex-wrap:wrap;gap:.55em}
   .combo{order:3;flex-basis:100%;max-width:none}
   .grade-categorias{grid-template-columns:repeat(auto-fill,minmax(12.5em,1fr))}
+  .grade-categorias[data-layout="col-3"],.grade-categorias[data-layout="col-4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
   .atalho-btn{display:none}
 }

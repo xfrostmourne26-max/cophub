@@ -178,6 +178,57 @@ function renderGradeCategorias() {
   $('secao-categorias').classList.toggle('hidden', !CATS.length);
 }
 
+/* Formas de organizar a tela inicial (a escolha fica salva no navegador) */
+const LAYOUTS = [
+  ['grade', 'Grade (padrão)'],
+  ['coluna', 'Uma coluna, rolagem vertical'],
+  ['col-2', '2 colunas'],
+  ['col-3', '3 colunas'],
+  ['col-4', '4 colunas'],
+  ['linha-1', 'Uma linha, rolagem horizontal'],
+  ['linha-2', '2 linhas, rolagem horizontal'],
+  ['linha-3', '3 linhas, rolagem horizontal'],
+  ['compacta', 'Compacta'],
+  ['blocos', 'Blocos com ícone grande']
+];
+
+function iniciarOrganizacao() {
+  const grade = $('grade-categorias'), btn = $('btn-organizar'), menu = $('menu-organizar');
+  const fechar = () => { menu.classList.add('hidden'); btn.setAttribute('aria-expanded', 'false'); };
+  const aplicar = id => {
+    grade.dataset.layout = id;
+    grade.scrollTo(0, 0);
+    [...menu.children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layout === id)));
+    try { localStorage.setItem('copycom_layout', id); } catch (_) {}
+  };
+  LAYOUTS.forEach(([id, nome]) => {
+    const b = el('button', '', nome);
+    b.type = 'button';
+    b.dataset.layout = id;
+    b.addEventListener('click', () => { aplicar(id); fechar(); btn.focus(); });
+    menu.append(b);
+  });
+  btn.addEventListener('click', () => {
+    const abrir = menu.classList.contains('hidden');
+    menu.classList.toggle('hidden', !abrir);
+    btn.setAttribute('aria-expanded', String(abrir));
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.organizar')) fechar(); });
+  menu.parentElement.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !menu.classList.contains('hidden')) { e.stopPropagation(); fechar(); btn.focus(); }
+  });
+  /* roda do mouse rola para os lados nos modos em linha */
+  grade.addEventListener('wheel', e => {
+    if (!grade.dataset.layout.startsWith('linha') || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const antes = grade.scrollLeft;
+    grade.scrollLeft += e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
+    if (grade.scrollLeft !== antes) e.preventDefault();
+  }, { passive: false });
+  let salvo;
+  try { salvo = localStorage.getItem('copycom_layout'); } catch (_) {}
+  aplicar(LAYOUTS.some(l => l[0] === salvo) ? salvo : 'grade');
+}
+
 function filtrarGrade(ids) {
   document.querySelectorAll('.cat-item').forEach(b => b.classList.toggle('apagado', !!ids && !ids.has(b.dataset.id)));
 }
@@ -962,6 +1013,7 @@ window.addEventListener('message', async e => {
 /* ===================== INÍCIO ===================== */
 carregarCategorias();
 renderGradeCategorias();
+iniciarOrganizacao();
 $('contagem').textContent = CATS.length
   ? String(CATS.length)
   : 'Ainda não há categorias cadastradas. Adicione em categorias.js (veja o README).';

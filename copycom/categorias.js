@@ -293,7 +293,7 @@ return [
     natureza: NAT.animalSolto
   }),
 
-  categoria('Apoio a Outros Órgãos / OBM / OPM', 'Apoio a outros órgãos', [
+  categoria('Apoio a Outros Órgãos', 'Apoio a outros órgãos', [
     lista('orgao', 'ÓRGÃO', ops([
       'SAMU', 'SIATE', 'CORPO DE BOMBEIROS', 'POLÍCIA CIVIL', 'POLÍCIA MILITAR',
       'GUARDA MUNICIPAL', 'CONSELHO TUTELAR', 'DEFESA CIVIL', 'PREFEITURA',
@@ -676,7 +676,7 @@ return [
     palavrasChave: ['drogas', 'trafico', 'boca de fumo', 'usuarios', 'maconha', 'crack', 'cocaina', 'venda de drogas', 'entorpecentes']
   }),
 
-  categoria('Emissão de Fumaça / Incêndio', 'Fogo, fumaça ou risco de incêndio', [
+  categoria('Fumaça / Fogo', 'Fogo, fumaça ou risco de incêndio', [
     multi('tipo-fogo', 'TIPO', ops([
       'INCÊNDIO EM ANDAMENTO',
       'PRINCÍPIO DE INCÊNDIO',
@@ -822,43 +822,60 @@ return [
     ]
   }),
 
-  categoria('Invasão de Domicílio / Estabelecimento', 'Violação de domicílio ou invasão de imóvel', [
-    lista('tipo-invasao', 'TIPO DE INVASÃO', [
+  categoria('Invasão', 'Invasão de casa, estabelecimento ou terreno', [
+    radio('local-invadido', 'O QUE FOI INVADIDO?', [
       ...ops([
-        ['DOMICÍLIO / RESIDÊNCIA', 'INVASÃO DE DOMICÍLIO'],
-        ['CONDOMÍNIO / ÁREA COMUM', 'INVASÃO DE CONDOMÍNIO']
+        ['CASA', 'INVASÃO DE RESIDÊNCIA', { valor: 'casa' }],
+        ['APARTAMENTO', 'INVASÃO DE APARTAMENTO', { valor: 'apto' }],
+        ['CONDOMÍNIO', 'INVASÃO DE CONDOMÍNIO', { valor: 'condominio' }]
       ], { natureza: NAT.invasaoCasa }),
       ...ops([
-        ['ESTABELECIMENTO COMERCIAL / INDUSTRIAL', 'INVASÃO DE ESTABELECIMENTO'],
-        ['PROPRIEDADE / ÁREA AGRÍCOLA', 'INVASÃO DE ÁREA AGRÍCOLA'],
-        ['TERRENO / LOTE', 'INVASÃO DE TERRENO']
+        ['ESTABELECIMENTO', 'INVASÃO DE ESTABELECIMENTO', { valor: 'estab' }],
+        ['ESCOLA', 'INVASÃO DE ESCOLA', { valor: 'escola' }],
+        ['IGREJA', 'INVASÃO DE IGREJA', { valor: 'igreja' }],
+        ['TERRENO / LOTE', 'INVASÃO DE TERRENO', { valor: 'terreno' }],
+        ['ÁREA RURAL', 'INVASÃO DE ÁREA RURAL', { valor: 'rural' }]
       ], { natureza: NAT.invasaoEstab })
     ], { obrigatorio: true, texto: 'SOLICITANTE INFORMA {valor}' }),
-    ...BLOCO.local(false),
-    BLOCO.situacao([
-      ['INVASÃO EM ANDAMENTO', 'INFORMA QUE A INVASÃO ESTÁ EM ANDAMENTO'],
-      ['INVASÃO JÁ CESSOU', 'INFORMA QUE A INVASÃO JÁ CESSOU']
-    ]),
-    multi('indicios', 'INDÍCIOS / AGRAVANTES', [
+    texto('estab-nome', 'NOME DO LOCAL', {
+      placeholder: 'Ex.: Bar do Zé, Cond. Solar...',
+      mostrarSe: { campo: 'local-invadido', igual: ['estab', 'escola', 'igreja', 'condominio'] },
+      texto: 'DE NOME {valor}'
+    }),
+    radio('onde', 'ONDE É?', ops([
+      ['MINHA CASA / MEU IMÓVEL', 'NO IMÓVEL DO PRÓPRIO SOLICITANTE'],
+      ['NESTE LUGAR MESMO', 'NO LOCAL ONDE O SOLICITANTE SE ENCONTRA'],
+      ['AO LADO', 'AO LADO DO SOLICITANTE'],
+      ['EM FRENTE', 'EM FRENTE AO SOLICITANTE'],
+      ['NOS FUNDOS', 'NOS FUNDOS DO SOLICITANTE'],
+      ['PRÓXIMO', 'PRÓXIMO AO SOLICITANTE'],
+      ['NA RUA DE TRÁS', 'NA RUA DE TRÁS DO SOLICITANTE']
+    ])),
+    lista('situacao', 'SITUAÇÃO', ops([
+      ['TENTANDO ENTRAR', 'INFORMA QUE O AUTOR ESTÁ TENTANDO ENTRAR'],
+      ['AUTOR DENTRO DO LOCAL', 'INFORMA QUE O AUTOR ESTÁ DENTRO DO LOCAL'],
+      ['AUTOR JÁ SAIU', 'INFORMA QUE O AUTOR SE EVADIU DO LOCAL']
+    ]), { pontoAntes: true }),
+    multi('indicios', 'AGRAVANTES', [
       op('ARROMBAMENTO', 'COM SINAIS DE ARROMBAMENTO'),
       op('DANO AO PATRIMÔNIO', 'COM DANO AO IMÓVEL'),
       op('SUBTRAÇÃO / FURTO', 'COM INDÍCIOS DE FURTO', { natureza: NAT.furto }),
-      op('AMEAÇA A MORADORES', 'COM AMEAÇA AOS PRESENTES', { natureza: NAT.ameaca }),
+      op('AMEAÇA', 'COM AMEAÇA AOS PRESENTES', { natureza: NAT.ameaca }),
       op('AUTOR ARMADO', 'COM INDIVÍDUO APARENTEMENTE ARMADO'),
-      op('MORADORES NO INTERIOR', 'COM PESSOAS NO INTERIOR DO IMÓVEL'),
-      op('OCUPAÇÃO REITERADA', 'COM TENTATIVA DE OCUPAÇÃO DO LOCAL')
+      op('PESSOAS NO INTERIOR', 'COM PESSOAS NO INTERIOR DO IMÓVEL')
     ], { pontoAntes: true, texto: 'RELATA {valor}' }),
     lista('autor-identidade', 'AUTORIA', ops([
       ['DESCONHECIDO', 'AUTORIA DESCONHECIDA'],
       ['CONHECIDO / EX-MORADOR', 'AUTORIA CONHECIDA'],
       ['MORADOR DE RUA', 'POSSIVELMENTE PESSOA EM SITUAÇÃO DE RUA']
     ]), { pontoAntes: true }),
+    BLOCO.descricao(),
     BLOCO.recorrente(),
     BLOCO.solicitacao()
   ], {
     icone: 'fa-solid fa-door-open',
     cor: '#9333ea',
-    palavrasChave: ['invasao', 'invasão', 'violacao de domicilio', 'violação de domicílio', 'invadiram', 'arrombamento', 'estabelecimento', 'terreno', 'ocupacao']
+    palavrasChave: ['invasao', 'invasão', 'domicilio', 'violacao de domicilio', 'violação de domicílio', 'invadiram', 'arrombamento', 'estabelecimento', 'terreno', 'ocupacao']
   }),
 
   categoria('Lesão Corporal', 'Crime contra a Pessoa', [
