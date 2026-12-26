@@ -1,4 +1,4 @@
-// Botões "Salvar layout" e "Carregar layout" (precisam do Capi 2.0.0+).
+// Botões "Salvar layout" e "Carregar layout" (precisam do Capi 2.0.1+).
 import { pedirAoCapi, capiInstalado } from './capi-bridge.js';
 import { abrirChatSuporte } from './teams-tab.js';
 
@@ -32,7 +32,7 @@ function painel(html) {
   }));
 }
 const avisar = (t) => painel(`<p>${t}</p><menu><button value="ok">Entendi</button></menu>`);
-const semCapi = () => avisar('Instale ou atualize o Capi (2.0.0 ou mais novo) e recarregue a página.');
+const semCapi = () => avisar('Instale ou atualize o Capi (2.0.1 ou mais novo) e recarregue a página.');
 
 async function salvar() {
   if (!capiInstalado()) return semCapi();
