@@ -257,8 +257,7 @@ window.addEventListener('message', async e => {
   let okk = true, data, error;
   try {
     await window.SANAPronto;
-    if (m.type === 'SANA.estado') data = { logado: !!user, cargo: role, email: user?.email || null };
-    else if (m.type === 'SANA.buscar' || m.type === 'SANA.abrir-primeiro') {
+    if (m.type === 'SANA.buscar') {
       await carregarDados(); $('busca').value = String(m.query || ''); pesquisar($('busca').value);
       const itens = [...document.querySelectorAll('#res .res-item')].slice(0, 8);
       data = itens.map(b => ({
@@ -266,7 +265,6 @@ window.addEventListener('message', async e => {
         trecho: b.querySelector('.res-snip').textContent, kind: 'natureza', id: b.dataset.id,
         url: `${location.origin}/sana/#natureza-${b.dataset.id}`
       }));
-      if (m.type === 'SANA.abrir-primeiro') itens[0]?.click();
     } else { okk = false; error = 'operação desconhecida'; }
   } catch (err) { okk = false; error = String(err.message || err); }
   window.postMessage({ source: 'SANA', id: m.id, ok: okk, data, error }, location.origin);

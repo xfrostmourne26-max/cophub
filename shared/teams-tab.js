@@ -40,21 +40,6 @@ export async function abrirChatSuporte(tipo = 'suporte', texto = '') {
   return { ok: abrirJanela(url), via: 'janela' };
 }
 
-/** Conta do Teams que o Capi leu do Teams Web: { ok, email, name } ou { ok:false, error } (Capi ausente / Teams fechado). */
-export async function consultarIdentidade() {
-  if (!capiInstalado()) return { ok: false, error: 'O Capi não está instalado (ou foi atualizado): instale/atualize a extensão e recarregue esta página (F5).' };
-  const r = await pedirAoCapi('identidade', {}, 6000);
-  if (!r) return { ok: false, error: 'O Capi não respondeu. Recarregue esta página (F5) e confira se a extensão está ativa.' };
-  if (r.ok && r.email) return { ok: true, email: r.email, name: r.name || r.email };
-  return { ok: false, error: r.error || 'O Capi não achou sua conta do Teams.' };
-}
-
-/** Compatível com o código antigo: { email, name } ou null. */
-export async function perguntarIdentidadeAoCapi() {
-  const r = await consultarIdentidade();
-  return r.ok ? { email: r.email, name: r.name } : null;
-}
-
 /** Leva o usuário ao Teams (aba já aberta; senão o Capi abre). Sem o Capi, abre numa janela própria. */
 export async function abrirTeams() {
   if (capiInstalado()) {

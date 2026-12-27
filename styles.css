@@ -108,33 +108,6 @@ body {
 }
 
 /* Mantido caso volte a usar o hero ou botões avulsos */
-.hub-hero {
-  grid-column: 1 / -1;
-  padding: 20px;
-  background: var(--bg-card);
-  border: 1px solid var(--cor-borda);
-  border-radius: var(--radius-borda-card);
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.hub-hero p {
-  color: var(--texto-secundario);
-  font-size: 0.9rem;
-}
-
-.hub-btn {
-  align-self: flex-start;
-  padding: 8px 14px;
-  border-radius: var(--radius-borda-btn);
-  background: var(--btn-primario);
-  color: #ffffff;
-  text-decoration: none;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
 
 /* Responsividade */
 @media (max-width: 900px) {

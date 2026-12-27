@@ -81,8 +81,7 @@
   background: transparent;
 }
 
-.logo-cliente-header,
-.user-panel-footer img {
+.logo-cliente-header {
   height: 22px;
   width: auto;
   display: block;
@@ -94,8 +93,7 @@
   filter: invert(0.8);
 }
 
-[data-theme="dark"] .logo-cliente-header,
-[data-theme="dark"] .user-panel-footer img {
+[data-theme="dark"] .logo-cliente-header {
   filter: none;
 }
 
@@ -108,8 +106,7 @@
 }
 
 /* Botões compactos do header */
-.header-ext-btn,
-.header-wiki-btn {
+.header-ext-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -131,62 +128,24 @@
     transform var(--transition-padrao);
 }
 
-.header-ext-btn:hover,
-.header-wiki-btn:hover {
+.header-ext-btn:hover {
   background-color: var(--bg-input-hover);
   border-color: var(--btn-primario);
   color: var(--btn-primario);
   transform: translateY(-1px);
 }
 
-.header-ext-btn:active,
-.header-wiki-btn:active {
+.header-ext-btn:active {
   transform: translateY(0);
 }
 
 .header-ext-btn:focus-visible,
-.header-wiki-btn:focus-visible,
-.header-auth-btn:focus-visible,
 .theme-toggle:focus-visible {
   outline: 2px solid var(--btn-primario);
   outline-offset: 2px;
 }
 
-.header-ext-icon,
-.header-wiki-icon {
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
-  opacity: 0.85;
-}
-
 /* Botão de autenticação / status Teams (usado por subpáginas) */
-.header-auth-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 11px;
-  background-color: var(--btn-primario);
-  color: #ffffff;
-  border: none;
-  border-radius: var(--radius-borda-btn);
-  font-size: 0.8rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color var(--transition-padrao),
-    transform 0.1s;
-}
-
-.header-auth-btn:hover {
-  background-color: color-mix(in srgb, var(--btn-primario), black 15%);
-}
-
-.header-auth-btn:active {
-  transform: scale(0.96);
-}
 
 /* Toggle Switch de Tema compacto (Sol / Lua) */
 .theme-toggle {

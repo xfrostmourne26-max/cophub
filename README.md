@@ -15,13 +15,15 @@ copycom/                    gerador de textos (categorias em ordem alfabética; 
 sana/                       naturezas e monitoria (Supabase) — login próprio aqui
 suporte/                    "Qual sua dúvida?" + dúvidas frequentes (edite suporte/duvidas.js) + ida ao Teams
 api/capi-api.js             backend do chat do Capi (Gemini) — única cópia
-teams/manifest.template.json  manifesto do app do Teams (opcional — abrir o CopHub como aba dentro do Teams; não tem relação com login)
 vercel.json, package.json
 ```
 
 ## 1 e 2) Banco, login e arquivos
 
-Veja `SUPABASE-NOVO.md`.
+Supabase (login por e-mail/senha, cadastro público desligado). `sana/config.js` recebe `SB_URL` e a chave publishable.
+
+Variáveis na Vercel: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (nunca no código), `GEMINI_API_KEY`;
+opcionais: `GEMINI_MODEL`, `CAPI_ALLOWED_ORIGINS`, `ALLOWED_EMAIL_DOMAINS`.
 
 ## 3) Capi (extensão)
 
@@ -43,11 +45,10 @@ Rodapé: `mountCophubFooter()` (completo) ou `mountCophubFooter({ discreet: true
 **Capi → página** (ponte `window.postMessage`): `{source:'capi', id, type, ...}` → resposta
 `{source:'copycom'|'SANA', id, ok, data|error}`:
 `copycom.listar`, `copycom.estado`, `copycom.buscar`, `copycom.selecionar` (categoria, campo?, valor?),
-`copycom.definir` (campos), `SANA.buscar`, `SANA.abrir-primeiro`, `SANA.estado`, 
-(Alinhamentos gerais foram removidos.)
+`copycom.definir` (campos), `SANA.buscar`.
 
 **Página → Capi** (`shared/capi-bridge.js`): `{source:'cophub', id, type, ...}` → `{source:'capi-bridge', id, ok, ...}`:
-`ping`, `abrir-teams-chat` ({url}), `colar-sistema` ({texto}).
+`ping`, `identidade`, `abrir-teams`, `abrir-teams-chat` ({url}), `colar-sistema` ({texto, fonte}), `layout-capturar`, `layout-restaurar`.
 
 ## Informações que o Capi sabe (`capi-conhecimento.json`)
 

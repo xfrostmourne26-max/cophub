@@ -983,9 +983,6 @@ const API = {
     return { ok: Object.values(res).every(r => r.ok), resultados: res };
   },
 
-  obterTexto: () => $('saida').value,
-  copiar: async () => ({ ok: await copiar(), texto: $('saida').value }),
-  limpar: () => { limparTudo(); return { ok: true }; }
 };
 window.copycom = Object.freeze(API);
 
@@ -1001,9 +998,6 @@ window.addEventListener('message', async e => {
       case 'copycom.buscar': data = API.buscar(String(m.query ?? '')); break;
       case 'copycom.selecionar': data = API.selecionarCategoria(String(m.categoria ?? ''), m.campo, m.valor); break;
       case 'copycom.definir': data = m.campos ? API.definirCampos(m.campos) : API.definirCampo(String(m.campo), m.valor); break;
-      case 'copycom.texto': data = API.obterTexto(); break;
-      case 'copycom.copiar': data = await API.copiar(); break;
-      case 'copycom.limpar': data = API.limpar(); break;
       default: ok = false; error = 'operação desconhecida';
     }
   } catch (err) { ok = false; error = String(err && err.message || err); }

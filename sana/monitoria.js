@@ -1,7 +1,6 @@
 /* Monitorias de Qualidade: fichas, fluxo entre responsáveis, contestação e anexos. */
 (() => {
 const T = 'MONITORIAS', M = 'MONITORIA_MODELOS', B = 'monitorias', AN = 'MONITORIA_ANEXOS';
-const LEVE = 'id,titulo,operador_nome,operador_email,matricula,nota,aprovado,estagio,responsavel,prazo,updated_at';
 const OP = 'Aguardando o retorno do operador', FIM = 'Finalizada';
 const h = escapeHtml, eu = () => user.email.toLowerCase(), gestao = () => CARGOS_GESTAO.includes(role);
 const atrasada = m => m.prazo && m.estagio !== FIM && m.prazo < hojeISO();
