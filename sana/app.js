@@ -82,9 +82,10 @@ function voltarInicio() {
 }
 function limpar(html) {
   const d = new DOMParser().parseFromString(html || '', 'text/html');
-  d.querySelectorAll('script,style,iframe,video,audio,object,embed,link,meta,form').forEach(e => e.remove());
+  d.querySelectorAll('script,style,iframe,video,audio,object,embed,link,meta,form,base,svg,math').forEach(e => e.remove());
   d.querySelectorAll('*').forEach(e => [...e.attributes].forEach(a => {
-    if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) e.removeAttribute(a.name);
+    // o navegador ignora tab/quebra de linha dentro do esquema: tira antes de testar
+    if (/^on/i.test(a.name) || /^(javascript|vbscript|data:text)/i.test(a.value.replace(/[\u0000-\u0020]/g, ''))) e.removeAttribute(a.name);
   }));
   d.querySelectorAll('img').forEach(i => { i.loading = 'lazy'; i.decoding = 'async'; });
   d.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });

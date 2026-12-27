@@ -1,6 +1,7 @@
 import { montarMenuFuncoes } from './menu-funcoes.js';
 import { mountCapiButton } from "./capi-install.js";
 import { abrirTeams } from "./teams-tab.js";
+import "./capi-ponte.js";
 
 // Cards e menu lateral apontam para o Teams: usa a aba já aberta em vez de criar outra.
 document.addEventListener("click", (e) => {

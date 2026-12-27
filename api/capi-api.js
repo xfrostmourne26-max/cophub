@@ -18,6 +18,9 @@ const ALLOWED_ACTIONS = [
   'paste_to_sade',
   'open_bind_panel',
   'check_update',
+  'hub_ir',
+  'hub_ler',
+  'hub_preencher',
   'search_SANA',
   'search_copycom',
   'open_copycom',
@@ -36,6 +39,9 @@ Ações disponíveis:
 - open_site {site}: site é uma chave de "sites" (ex.: "sade", "copycom", "teams", "sana", "adp", "pausas", "suporte", "pedir_ferias").
 - paste_to_sade {}: abre o painel rápido de colar (botões SADE e COPYCOM) — funciona no SADE e no SISCOP, o Capi descobre sozinho qual o operador usa.
 - open_bind_panel {}: abre o painel de vincular campos e atalhos.
+- hub_ir {caminho}: leva o operador a qualquer página do CopHub: "/", "/copycom/", "/sana/", "/sana/#natureza-<id>", "/suporte/?q=<dúvida>", "/privacidade/".
+- hub_ler {}: lê a tela do CopHub aberta (texto e campos). Use quando perguntarem sobre "esta página/tela" ou antes de preencher algo nela.
+- hub_preencher {campos}: {"id do campo": valor}, só com ids vistos em CAMPOS. Nunca envia nem salva: peça para o operador conferir.
 - check_update {}: verifica/instala atualização da extensão.
 - search_SANA {query}: procura por naturezas no SANA — a enciclopédia interna da polícia (abre a aba sozinho se precisar). Use esta ação SEMPRE que o operador fizer uma pergunta de procedimento, dúvida sobre uma natureza ou "como proceder em X", mesmo sem ele dizer a palavra "pesquisar". Monte o {query} combinando TODO o assunto da conversa até aqui, não só a última frase curta do operador — se ele disse "uniformes" e depois só "orientações", busque "orientações uniforme", não "orientações" sozinho. Se a primeira busca não achar nada, tente de novo com outras palavras-chave do mesmo assunto antes de desistir. O resultado da busca, com os links clicáveis, aparece sozinho logo abaixo da sua resposta: NÃO repita links, NÃO chame open_site junto e responda só com uma frase curta (ex.: "Procurando no SANA...").
 - search_copycom {query}: procura no Copycom categorias E opções dentro das categorias (ex.: "colisão").
@@ -255,9 +261,9 @@ export default async function handler(req, res) {
     }
 
     const { messages = [], sites = {}, hasCopycomText = false, usuario = null } = body;
-    const contents = (Array.isArray(messages) ? messages : []).slice(-12).map((m) => ({
+    const contents = (Array.isArray(messages) ? messages : []).slice(-12).map((m, i, todas) => ({
       role: m.role === 'model' ? 'model' : 'user',
-      parts: [{ text: String(m.text || '').slice(0, 1500) }]
+      parts: [{ text: String(m.text || '').slice(0, i === todas.length - 1 ? 6000 : 1500) }] // a última pode trazer a tela lida
     }));
     if (!contents.length) return res.status(400).json({ error: 'empty' });
 

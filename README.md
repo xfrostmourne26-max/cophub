@@ -59,3 +59,5 @@ Copie uma linha, edite, faça o commit: a Vercel publica e o Capi lê a versão 
 ```
 
 `numero` é opcional. Separe os itens com vírgula (sem vírgula depois do último). O arquivo é **público**: não coloque dados pessoais ou sigilosos.
+
+**Qualquer página** (`shared/capi-ponte.js`, carregada pelo header): `hub.ler` e `hub.preencher` (nunca envia). Marque com `data-capi-privado` o que o Capi não pode ler.
