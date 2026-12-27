@@ -13,8 +13,6 @@ export const CONFIG = {
     TEAMS_BASE: 'https://teams.cloud.microsoft'
   },
 
-  // Login pelo Teams (função serverless do hub).
-  AUTH_ENDPOINT: '/api/auth-teams',
 
   // Créditos do rodapé.
   CREDITOS: 'EQUIPE Δ DELTA'

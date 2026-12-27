@@ -10,6 +10,11 @@
    ========================================================================== */
 window.COPHUB_DUVIDAS = [
   {
+    pergunta: 'Apareceram duas capivaras no navegador. Como resolvo?',
+    resposta: 'A versão antiga (.zip) continua instalada junto com a da Chrome Web Store.\n1. Abra chrome://extensions.\n2. Procure os itens do Capi (ou capi-delta).\n3. Na versão antiga, clique em "Remover". Ela costuma não ter o link para a loja em "Detalhes"; a nova tem.\n4. Recarregue as abas abertas (F5).\nDepois disso, a pasta e o .zip antigos podem ser apagados.',
+    palavrasChave: ['duas capi', 'duplicada', 'dois icones', 'versao antiga', 'remover', 'capivara']
+  },
+  {
     pergunta: 'Como instalo o Capi (a capivara)?',
     resposta: 'Clique no botão "Instalar o Capi 🦫" no topo do COPHUB e, na Chrome Web Store, em "Usar no Chrome".\nSe você usava a versão antiga (.zip), remova-a em chrome://extensions para não ficar com duas.\nO Chrome atualiza o Capi sozinho; clicar no botão do site antecipa a checagem.',
     palavrasChave: ['extensao', 'capivara', 'instalar', 'baixar', 'atualizar', 'loja']

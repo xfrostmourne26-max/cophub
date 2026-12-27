@@ -1,0 +1,223 @@
+/* Monitorias de Qualidade: fichas, fluxo entre responsáveis, contestação e anexos. */
+(() => {
+const T = 'MONITORIAS', M = 'MONITORIA_MODELOS', B = 'monitorias', AN = 'MONITORIA_ANEXOS';
+const LEVE = 'id,titulo,operador_nome,operador_email,matricula,nota,aprovado,estagio,responsavel,prazo,updated_at';
+const OP = 'Aguardando o retorno do operador', FIM = 'Finalizada';
+const h = escapeHtml, eu = () => user.email.toLowerCase(), gestao = () => CARGOS_GESTAO.includes(role);
+const atrasada = m => m.prazo && m.estagio !== FIM && m.prazo < hojeISO();
+let lista = [], dlg;
+
+const css = document.createElement('style');
+css.textContent = `#mon{width:min(960px,96vw);height:92vh;border:0;border-radius:12px;padding:16px;background:var(--card,#fff);color:inherit}
+#mon::backdrop{background:#0007}#mon input,#mon select,#mon textarea{padding:6px;margin:3px;border:1px solid #cbd5e1;border-radius:6px;max-width:100%;background:transparent;color:inherit}
+#mon table{width:100%;border-collapse:collapse}#mon td{padding:7px;border-bottom:1px solid #8884}#mon tr[data-id]{cursor:pointer}#mon .late{color:#dc2626;font-weight:700}#mon .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}`;
+document.head.append(css);
+
+const ok = ({ data, error }) => { if (error) { alert('Erro: ' + error.message); throw error; } return data; };
+function tela(html) {
+  if (!dlg) { dlg = Object.assign(document.createElement('dialog'), { id: 'mon' }); document.body.append(dlg); }
+  dlg.innerHTML = `<div class="row"><button class="btn" data-a="lista">Monitorias</button>${gestao() ? '<button class="btn" data-a="fichas">Fichas</button><button class="btn pri" data-a="nova">+ Nova monitoria</button>' : ''}<button class="btn" data-a="x" style="margin-left:auto">Fechar</button></div>${html}`;
+  if (!dlg.open) dlg.showModal();
+  on('[data-a=x]', () => dlg.close()); on('[data-a=lista]', abrir); on('[data-a=fichas]', fichas); on('[data-a=nova]', nova);
+}
+const on = (s, fn) => dlg.querySelectorAll(s).forEach(e => { e.onclick = () => fn(e); });
+const v = id => dlg.querySelector('#' + id)?.value.trim() || '';
+
+const dt = d => d ? new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+const quem = e => e ? e.split('@')[0] : '—';
+function prazo(m) {
+  if (!m.prazo) return ['', 'Sem prazo'];
+  const br = m.prazo.split('-').reverse().join('/');
+  if (m.estagio === FIM) return new Date(m.finalizado_em || m.updated_at).toLocaleDateString('sv') <= m.prazo ? ['bom', 'Finalizada no prazo'] : ['mau', 'Finalizada fora do prazo'];
+  const d = Math.round((Date.parse(m.prazo) - Date.parse(hojeISO())) / 864e5);
+  return d < 0 ? ['mau', `Atrasada há ${-d} dia(s), venceu ${br}`] : d === 0 ? ['alerta', 'Vence hoje'] : [d <= 2 ? 'alerta' : 'bom', `No prazo, ${d} dia(s), até ${br}`];
+}
+function ficha(m) {
+  const passo = { 'Aguardando monitoria': 0, 'Enviado ao Supervisor': 1, [OP]: 2, Contestada: 2, [FIM]: 3 }[m.estagio] ?? 0;
+  const etapas = ['Monitoria', 'Revisão', 'Operador', 'Finalizada'].map((n, i) =>
+    `<li class="${i === passo ? (m.estagio === 'Contestada' ? 'atual volta' : 'atual') : i < passo && (i !== 1 || m.revisado_por) ? 'feito' : ''}">${n}</li>`).join('');
+  const [cls, txt] = prazo(m);
+  const rev = m.revisado_por ? `Revisada por ${h(quem(m.revisado_por))} em ${dt(m.revisado_em)}` : m.estagio === 'Enviado ao Supervisor' ? 'Aguardando revisão' : 'Sem revisão';
+  return `<ol class="etapas">${etapas}</ol><p class="selos"><span class="selo ${cls}">${txt}</span><span class="selo ${m.estagio === 'Contestada' ? 'mau' : ''}">${h(m.estagio)}</span>${m.devolucoes ? `<span class="selo alerta">Voltou ${m.devolucoes}×</span>` : ''}</p>
+  <dl><div><dt>Com quem está</dt><dd>${m.estagio === FIM ? 'Encerrada' : h(quem(m.responsavel))}</dd></div><div><dt>Enviada por</dt><dd>${h(quem(m.enviado_por))}, ${dt(m.enviado_em)}</dd></div>
+  <div><dt>Criada por</dt><dd>${h(quem(m.criador))}, ${dt(m.criado_em)}</dd></div><div><dt>Revisão</dt><dd>${rev}</dd></div>
+  <div><dt>Nota</dt><dd>${m.nota == null ? 'Sem nota' : `${m.nota} ${m.aprovado ? '(aprovado)' : '(reprovado)'}`}</dd></div><div><dt>Última movimentação</dt><dd>${dt(m.updated_at)}</dd></div></dl>`;
+}
+const FILTROS = {
+  todas: ['Todas', () => true], meu: ['Comigo', m => m.responsavel === eu() && m.estagio !== FIM], atraso: ['Atrasadas', atrasada],
+  revisao: ['Em revisão', m => m.estagio === 'Enviado ao Supervisor'], operador: ['Com o operador', m => m.estagio === OP],
+  volta: ['Contestadas', m => m.estagio === 'Contestada'], fim: ['Finalizadas', m => m.estagio === FIM]
+};
+let filtro = 'todas', termo = '', vez = 0;
+async function central() {
+  const el = $('central'), n = ++vez;
+  if (!window.sessaoPronta) return;
+  if (!user) {
+    el.innerHTML = '<div class="entrar"><h2>Central de monitoria</h2><p>Conecte-se para acompanhar suas monitorias, prazos e devolutivas.</p><button class="btn pri">Conectar</button></div>';
+    el.querySelector('button').onclick = exigirLogin; return;
+  }
+  const { data, error } = await sb.from(T).select('id,titulo,operador_nome,operador_email,matricula,nota,aprovado,estagio,responsavel,criador,prazo,updated_at,criado_em,enviado_por,enviado_em,revisado_por,revisado_em,devolucoes,finalizado_em').order('updated_at', { ascending: false }).limit(200);
+  if (n !== vez) return;
+  if (error) { el.innerHTML = `<p class="selo mau">Não foi possível carregar: ${h(error.message)}. Rode supabase/monitoria-v2.sql no SQL Editor.</p>`; return; }
+  lista = data;
+  el.innerHTML = `<header class="topo"><h2>Central de monitoria</h2>${gestao() ? '<button class="btn" data-c="fichas">Fichas</button><button class="btn pri" data-c="nova">Nova monitoria</button>' : ''}<button class="btn" data-c="att">Atualizar</button></header>
+  <nav class="filtros">${Object.entries(FILTROS).map(([k, [nome, f]]) => `<button data-f="${k}" class="${k === 'atraso' ? 'mau' : ''}"><b>${lista.filter(f).length}</b>${nome}</button>`).join('')}</nav>
+  <input type="search" class="procura" placeholder="Operador, matrícula, ficha ou e-mail de quem enviou"><div class="fila"></div>`;
+  const pintar = () => {
+    el.querySelectorAll('[data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === filtro));
+    const r = lista.filter(FILTROS[filtro][1]).filter(m => norm([m.operador_nome, m.operador_email, m.matricula, m.titulo, m.enviado_por, m.responsavel].join(' ')).includes(norm(termo)));
+    el.querySelector('.fila').innerHTML = r.map(m => `<section class="mon ${prazo(m)[0]}"><div class="topo"><div><h3>${h(m.operador_nome)}</h3><small>${h(m.titulo)}${m.matricula ? ', matrícula ' + h(m.matricula) : ''}</small></div><button class="btn" data-id="${m.id}">Abrir</button></div>${ficha(m)}</section>`).join('') || '<p class="muted">Nenhuma monitoria neste filtro.</p>';
+    el.querySelectorAll('[data-id]').forEach(b => { b.onclick = () => ver(b.dataset.id); });
+  };
+  el.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => { filtro = b.dataset.f; pintar(); }; });
+  const q = el.querySelector('.procura'); q.value = termo; q.oninput = () => { termo = q.value; pintar(); };
+  el.querySelector('[data-c=att]').onclick = central;
+  if (gestao()) { el.querySelector('[data-c=fichas]').onclick = fichas; el.querySelector('[data-c=nova]').onclick = nova; }
+  pintar();
+  window.pedidosAcesso?.(el);
+}
+function abrir() { if (dlg?.open) dlg.close(); return central(); }
+
+/* Fichas: uma pergunta por linha -> "texto | pontos" ou "! texto" (eliminatória). */
+const paraTexto = it => it.map(i => i.elim ? `! ${i.t}` : `${i.t} | ${i.pts}`).join('\n');
+const paraItens = s => s.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+  if (l[0] === '!') return { t: l.slice(1).trim(), pts: 0, elim: true };
+  const [t, p] = l.split('|'); return { t: t.trim(), pts: Math.max(0, parseFloat((p || '').replace(',', '.')) || 0) };
+});
+async function fichas() {
+  const f = ok(await sb.from(M).select('*').order('nome'));
+  tela(`<select id="sel"><option value="">Nova ficha</option>${f.map(x => `<option value="${x.id}">${h(x.nome)}</option>`).join('')}</select><br>
+  <input id="nome" placeholder="Nome da ficha" size="40"><br>Média <input id="media" type="number" value="70" style="width:80px"> Validade em dias (opcional) <input id="val" type="number" style="width:80px">
+  <p>Uma por linha: <code>Saudou o solicitante | 10</code> (pontos, pode ser 0) ou <code>! Desligou na cara</code> (eliminatória).</p><textarea id="itens" rows="12" style="width:100%"></textarea><button class="btn pri" data-a="salvar">Salvar ficha</button>`);
+  const sel = dlg.querySelector('#sel');
+  sel.onchange = () => { const x = f.find(i => i.id === sel.value); dlg.querySelector('#nome').value = x?.nome || ''; dlg.querySelector('#media').value = x?.media ?? 70; dlg.querySelector('#val').value = x?.validade_dias || ''; dlg.querySelector('#itens').value = x ? paraTexto(x.itens) : ''; };
+  on('[data-a=salvar]', async () => {
+    const itens = paraItens(v('itens')); if (!v('nome') || !itens.length) return alert('Informe nome e perguntas.');
+    ok(await sb.from(M).upsert({ ...(sel.value && { id: sel.value }), nome: v('nome'), media: v('media') === '' ? 70 : +v('media'), validade_dias: +v('val') || null, itens })); fichas();
+  });
+}
+
+async function nova() {
+  const f = ok(await sb.from(M).select('*').order('nome'));
+  if (!f.length) return fichas();
+  tela(`<p>Ficha <select id="f">${f.map((x, i) => `<option value="${i}">${h(x.nome)}</option>`).join('')}</select></p>
+  <input id="on" placeholder="Nome do operador"><input id="oe" type="email" placeholder="E-mail do operador"><input id="om" placeholder="Matrícula"><br>
+  <label>Prazo <input id="pz" type="date"></label><input id="mo" type="email" placeholder="E-mail do monitor (vazio = eu faço)" size="36"><button class="btn pri" data-a="criar">Criar</button>`);
+  on('[data-a=criar]', async () => {
+    const x = f[v('f')], mo = v('mo').toLowerCase() || eu(), oe = v('oe').toLowerCase();
+    if (!v('on') || !oe.includes('@')) return alert('Informe nome e e-mail do operador.');
+    const d = new Date(); d.setDate(d.getDate() + (x.validade_dias || 0));
+    const m = ok(await sb.from(T).insert({ titulo: x.nome, modelo: { media: x.media, itens: x.itens }, operador_nome: v('on'), operador_email: oe, matricula: v('om'), criador: eu(), responsavel: mo, cadeia: mo === eu() ? [] : [eu()], envolvidos: [...new Set([eu(), mo])], estagio: 'Aguardando monitoria', prazo: v('pz') || (x.validade_dias ? d.toLocaleDateString('sv') : null), historico: [{ em: new Date().toISOString(), por: eu(), oque: 'Criou' }] }).select('id').single());
+    ver(m.id);
+  });
+}
+
+function calcular(mod, r) {
+  let tem = 0, max = 0, fora = false;
+  mod.itens.forEach((i, n) => { if (r[n] === 'na') return; if (i.elim) { fora ||= r[n] === 'nao'; return; } max += i.pts; if (r[n] === 'sim') tem += i.pts; });
+  const nota = fora ? 0 : max ? Math.round(tem / max * 1000) / 10 : 100;
+  return { nota, aprovado: !fora && nota >= mod.media };
+}
+
+async function comprimir(file) {
+  if (!file.type.startsWith('image/')) return file;
+  const img = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = Object.assign(document.createElement('canvas'), { width: img.width * k, height: img.height * k });
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(res => c.toBlob(b => res(new File([b], file.name.replace(/\.\w+$/, '.webp'), { type: 'image/webp' })), 'image/webp', .8));
+}
+
+/* Anexos: gestão abre quando quiser; operador, uma única vez, sem botão de baixar. */
+async function anexos(id) {
+  const l = ok(await sb.rpc('anexos_de', { p_monitoria: id })), box = dlg.querySelector('#anx');
+  box.innerHTML = l.map(a => `<div class="row"><b>${h(a.nome)}</b> <small>${a.tipo}${a.visto_em ? ' · visto pelo operador em ' + new Date(a.visto_em).toLocaleString('pt-BR') : ''}</small>
+    ${gestao() || !a.visto_em ? `<button class="btn btn-xs" data-ver="${a.id}">${gestao() ? 'Abrir' : 'Ver (uma única vez)'}</button>` : ''}
+    ${gestao() ? `${a.visto_em ? `<button class="btn btn-xs" data-lib="${a.id}">Liberar de novo</button>` : ''}<button class="btn btn-xs" data-del="${a.id}">Apagar</button>` : ''}</div>`).join('') || 'nenhum';
+  on('[data-ver]', b => mostrar(b.dataset.ver, id));
+  on('[data-lib]', async b => { ok(await sb.from(AN).update({ visto_em: null }).eq('id', b.dataset.lib)); anexos(id); });
+  on('[data-del]', async b => {
+    if (!confirm('Apagar este anexo?')) return;
+    const a = ok(await sb.from(AN).delete().eq('id', b.dataset.del).select('path').single());
+    if (a.path) ok(await sb.storage.from(B).remove([a.path]));
+    anexos(id);
+  });
+}
+async function mostrar(anexo, id) {
+  if (!gestao() && !confirm('Você só poderá abrir este anexo UMA vez. Abrir agora?')) return;
+  const { data: { session } } = await sb.auth.getSession();
+  const r = await fetch('/api/anexo', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ id: anexo }) });
+  const j = await r.json();
+  if (!r.ok) return alert(j.error);
+  const local = j.tipo === 'link' ? null : URL.createObjectURL(await (await fetch(j.url, { cache: 'no-store' })).blob());
+  const d = document.createElement('dialog');
+  d.style.cssText = 'max-width:92vw;max-height:92vh;user-select:none';
+  const midia = j.tipo === 'imagem' ? `<img src="${local}" draggable="false" style="max-width:80vw;max-height:70vh">`
+    : j.tipo === 'audio' ? `<audio src="${local}" controls controlslist="nodownload noplaybackrate" autoplay></audio>`
+    : `<a href="${h(j.url)}" target="_blank" rel="noopener noreferrer">Abrir o áudio/vídeo</a>`;
+  d.innerHTML = `<p><small>Uso restrito · ${h(eu())} · ${new Date().toLocaleString('pt-BR')}</small></p>${midia}<p><button class="btn">Fechar</button></p>`;
+  d.oncontextmenu = e => e.preventDefault();
+  d.onclose = () => { if (local) URL.revokeObjectURL(local); d.remove(); anexos(id); };
+  d.querySelector('button').onclick = () => d.close();
+  document.body.append(d); d.showModal();
+}
+
+async function ver(id, refazer) {
+  const m = ok(await sb.from(T).select('*').eq('id', id).single());
+  const meu = m.responsavel === eu() && m.estagio !== FIM;
+  const operador = meu && m.operador_email === eu() && m.estagio === OP;
+  const contestada = meu && m.estagio === 'Contestada';
+  const edita = meu && gestao() && !operador && (!contestada || refazer);
+  const r = m.respostas || {};
+  tela(`<h3>${h(m.titulo)} — ${h(m.operador_nome)}</h3>${ficha(m)}<p>Nota atual: <b id="nota">${m.nota ?? '—'}</b> (média ${m.modelo.media})</p>
+  <table>${m.modelo.itens.map((i, n) => `<tr><td>${h(i.t)} <small>${i.elim ? 'ELIMINATÓRIA' : i.pts + ' pts'}</small></td><td><select data-n="${n}" ${edita ? '' : 'disabled'}>${[['', '—'], ['sim', 'Atende'], ['nao', 'Não atende'], ['na', 'N/A']].map(([a, b]) => `<option value="${a}" ${r[n] === a ? 'selected' : ''}>${b}</option>`).join('')}</select></td></tr>`).join('')}</table>
+  <h4>Anexos</h4><div id="anx">Carregando…</div>
+  ${edita ? '<div class="row"><input id="link" placeholder="Link de áudio ou vídeo (https://…)" size="34"><input id="arq" type="file" accept="audio/*,image/*"><button class="btn" data-a="anexar">Anexar</button></div>' : ''}
+  <h4>Histórico</h4><ul class="linha">${(m.historico || []).map(x => `<li><b>${h(x.oque)}</b><small>${h(x.por)}, ${dt(x.em)}</small>${x.obs ? `<q>${h(x.obs)}</q>` : ''}</li>`).join('')}</ul>
+  ${meu ? '<textarea id="obs" rows="2" style="width:100%" placeholder="Comentário / motivo"></textarea>' : ''}<div class="row">
+  ${edita ? `<button class="btn pri" data-do="operador">Enviar ao operador</button>${m.cadeia.length ? '<button class="btn" data-do="voltar">Enviar ao Supervisor</button>' : ''}<button class="btn" data-do="salvar">Salvar rascunho</button><input id="para" type="email" placeholder="E-mail"><button class="btn" data-do="passar">Passar para monitor</button>` : ''}
+  ${operador ? '<button class="btn pri" data-do="aprovar">Aprovar</button><button class="btn" data-do="desaprovar">Desaprovar</button><button class="btn" data-do="contestar">Contestar</button>' : ''}
+  ${contestada && !refazer ? `<button class="btn pri" data-do="finalizar">Manter e finalizar</button><button class="btn" data-do="refazer">Refazer</button>${m.cadeia.length ? '<button class="btn" data-do="devolver">Devolver a quem me enviou</button>' : ''}<input id="para" type="email" placeholder="E-mail da chefia"><button class="btn" data-do="escalar">Passar para a chefia</button>` : ''}</div>`);
+  const respostas = () => Object.fromEntries([...dlg.querySelectorAll('[data-n]')].map(s => [s.dataset.n, s.value]));
+  if (edita) dlg.querySelectorAll('[data-n]').forEach(s => { s.onchange = () => { dlg.querySelector('#nota').textContent = calcular(m.modelo, respostas()).nota; }; });
+  anexos(id);
+  on('[data-a=anexar]', async b => {
+    const link = v('link'), file = dlg.querySelector('#arq').files[0];
+    b.disabled = true;
+    if (/^https:\/\//i.test(link)) ok(await sb.from(AN).insert({ monitoria_id: id, nome: 'Link', tipo: 'link', url: link }));
+    if (file) {
+      const f = await comprimir(file);
+      if (!/^(audio|image)\//.test(f.type) || f.size > 5 * 1048576) { b.disabled = false; return alert('Só imagem ou áudio de até 5 MB. Vídeo: use um link.'); }
+      const p = `${id}/${crypto.randomUUID()}.${f.name.split('.').pop().replace(/\W/g, '')}`;
+      ok(await sb.storage.from(B).upload(p, f, { contentType: f.type }));
+      ok(await sb.from(AN).insert({ monitoria_id: id, nome: file.name.slice(0, 40), tipo: f.type.startsWith('image/') ? 'imagem' : 'audio', path: p }));
+    }
+    b.disabled = false; dlg.querySelector('#link').value = ''; dlg.querySelector('#arq').value = ''; anexos(id);
+  });
+  on('[data-do]', async b => {
+    const a = b.dataset.do; if (a === 'refazer') return ver(id, true);
+    const para = v('para').toLowerCase(), obs = v('obs'), cadeia = [...m.cadeia];
+    if ((a === 'passar' || a === 'escalar') && !para.includes('@')) return alert('Informe o e-mail.');
+    if ((a === 'contestar' || a === 'desaprovar') && !obs) return alert('Escreva o motivo.');
+    const u = {};
+    if (edita) {
+      const rs = respostas();
+      if ((a === 'operador' || a === 'voltar') && m.modelo.itens.some((_, n) => !rs[n])) return alert('Responda todas as perguntas.');
+      Object.assign(u, { respostas: rs }, calcular(m.modelo, rs));
+    }
+    const [estagio, resp, oque] = {
+      salvar: [m.estagio, eu(), 'Salvou'], passar: ['Aguardando monitoria', para, 'Passou para ' + para],
+      operador: [OP, m.operador_email, 'Enviou ao operador'], voltar: ['Enviado ao Supervisor', cadeia.at(-1), 'Enviou o resultado'],
+      aprovar: [FIM, null, 'Operador aprovou'], desaprovar: [FIM, null, 'Operador desaprovou'],
+      contestar: ['Contestada', cadeia.at(-1) || m.criador, 'Contestou'], devolver: ['Contestada', cadeia.at(-1), 'Devolveu a contestação'],
+      escalar: ['Contestada', para, 'Escalou para ' + para], finalizar: [FIM, null, 'Finalizou']
+    }[a];
+    if (['passar', 'operador', 'escalar'].includes(a)) cadeia.push(eu());
+    if (['voltar', 'contestar', 'devolver'].includes(a)) cadeia.pop();
+    ok(await sb.from(T).update({ ...u, estagio, responsavel: resp, cadeia, envolvidos: [...new Set([...m.envolvidos, resp].filter(Boolean))], historico: [...m.historico, { em: new Date().toISOString(), por: eu(), oque, obs }], updated_at: new Date().toISOString() }).eq('id', id).select('id').single());
+    a === 'salvar' ? ver(id) : abrir();
+  });
+}
+
+window.renderCentral = central; window.abrirCentralFichas = abrir;
+central();
+})();
