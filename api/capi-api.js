@@ -8,7 +8,7 @@
 //
 // Variáveis de ambiente: GEMINI_API_KEY (obrigatória), GEMINI_MODEL (opcional),
 // CAPI_ALLOWED_ORIGINS (opcional, separados por vírgula; ex.: "chrome-extension://SEU_ID").
-import { EQUIPE, LORE } from './_equipe.js';
+import { EQUIPE, LORE, TURNOS } from './_equipe.js';
 import { readFileSync } from 'node:fs';
 
 const ALLOWED_ACTIONS = [
@@ -79,7 +79,7 @@ const SYSTEM_COPYCOM = "Você preenche o formulário do COPYCOM (gerador de text
 // Equipe e "lore" da empresa: tudo vem de api/_equipe.js (arquivo que você edita). O "_" no começo faz a Vercel
 // usá-lo só dentro da função, sem publicá-lo como página. Só os campos básicos abaixo chegam à IA.
 // ---------------------------------------------------------------------------------------------
-const CAMPOS_STAFF = ['nome', 'apelido', 'email', 'cargo', 'setor', 'turno', 'equipes', 'admissao', 'nascimento', 'sobre', 'curiosidades'];
+const CAMPOS_STAFF = ['nome', 'apelido', 'email', 'cargo', 'setor', 'turno', 'equipes', 'admissao', 'nascimento', 'aniversario', 'sobre', 'curiosidades'];
 // Qualquer um destes (ou vazio/null) conta como "não sei": o campo simplesmente não existe para a IA.
 const VAZIO = /^\s*(\?+|-+|n\/?a|nao sei|não sei|desconhecid[oa]|sem info\w*|nenhum[a]?|vazio)\s*$/i;
 const limpo = (v) => {
@@ -104,6 +104,7 @@ function carregarStaff() {
 }
 
 function tempoDeCasa(adm) { // "AAAA-MM" ou "AAAA-MM-DD"
+  adm = String(adm || '').replace(/^(\d{2})-(\d{2})-(\d{4})$/, '$3-$2-$1'); // aceita DD-MM-AAAA
   const m = String(adm || '').match(/^(\d{4})-(\d{2})/);
   if (!m) return '';
   const hoje = new Date();
@@ -121,7 +122,9 @@ function idadeDe(nasc) { // só com "AAAA-MM-DD"
 }
 function fichaStaff(p) {
   const L = [`- ${p.nome}${p.apelido ? ` (${p.apelido})` : ''}${p.cargo ? ` — ${p.cargo}` : ''}${p.setor ? `, ${p.setor}` : ''}`];
-  if (p.turno) L.push(`  turno: ${p.turno}`);
+  const h = TURNOS[String(p.turno).toLowerCase()];
+  if (p.turno) L.push(`  turno: ${p.turno}${h ? ` (${h.inicio} às ${h.fim})` : ''}`);
+  if (p.aniversario) L.push(`  aniversário (dia-mês): ${p.aniversario}`);
   if (p.equipes) L.push(`  equipe(s): ${lista(p.equipes).join(', ')}`);
   const casa = tempoDeCasa(p.admissao); if (casa) L.push(`  tempo de empresa: ${casa}`);
   const id = idadeDe(p.nascimento); if (id) L.push(`  idade: ${id}`);
@@ -159,7 +162,7 @@ function contextoStaff(usuario, textoRecente) {
   const times = [...new Set(staff.flatMap((p) => lista(p.equipes)))];
   const timesCitados = times.filter((t) => norm(t).length >= 3 && txt.includes(norm(t))).slice(0, 2);
 
-  const L = [];
+  const L = [`\nTURNOS: ${Object.entries(TURNOS).map(([n, t]) => `${n} ${t.inicio}-${t.fim}`).join(' | ')}`];
   if (staff.length) {
     L.push('\nCADASTRO DA EQUIPE (interno, só dados básicos; campo ausente = não se sabe):');
     L.push(eu ? `Usuário atual (quem está falando com você):\n${fichaStaff(eu)}` : `Usuário atual: ${usuario?.name || 'não identificado'} (sem ficha no cadastro).`);

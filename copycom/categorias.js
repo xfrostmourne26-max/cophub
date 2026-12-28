@@ -441,13 +441,25 @@ return [
     multi('diligencias', 'DILIGÊNCIAS', ops([
       'JÁ PROCUROU NOS LOCAIS FREQUENTADOS', 'JÁ TENTOU CONTATO POR TELEFONE', 'JÁ ACIONOU FAMILIARES E AMIGOS'
     ]), { pontoAntes: true, texto: 'SOLICITANTE {valor}' }),
-    checkbox('foto', 'TEM FOTO RECENTE', { pontoAntes: true, texto: 'SOLICITANTE POSSUI FOTO RECENTE DO DESAPARECIDO' }),
-    BLOCO.solicitacao()
+    checkbox('foto', 'TEM FOTO RECENTE', { pontoAntes: true, texto: 'SOLICITANTE POSSUI FOTO RECENTE DO DESAPARECIDO' })
   ], {
     icone: 'fa-solid fa-person-circle-question',
     cor: '#7c3aed',
     palavrasChave: ['desaparecimento', 'desaparecido', 'sumiu', 'sumico', 'perdido', 'crianca perdida', 'fugiu de casa', 'idoso perdido'],
-    natureza: NAT.desaparecimento
+    natureza: NAT.desaparecimento,
+    // Fecho automático: vítima vulnerável pede viatura; os demais são orientados a registrar B.O.
+    sufixo: valor => {
+      const pessoa = valor('pessoa');
+      if (!pessoa) return '';
+      const idade = valor('idade');
+      const temIdade = idade !== undefined && idade !== null && idade !== '';
+      const vulneravel = ['BEBÊ', 'CRIANÇA', 'ADOLESCENTE', 'IDOSO', 'PESSOA COM DEFICIÊNCIA'].includes(pessoa)
+        || (temIdade && (Number(idade) < 18 || Number(idade) >= 60))
+        || [].concat(valor('condicoes') || []).some(c => /DEFICIÊNCIA|AUTISTA|DEMÊNCIA|PSIQUIÁTRICOS|SURTO/.test(c));
+      return '\uE000 ' + (vulneravel
+        ? 'DEVIDO À VULNERABILIDADE DA VÍTIMA, PEDE PRESENÇA POLICIAL NO LOCAL E AGUARDA ATENDIMENTO'
+        : 'SOLICITANTE ORIENTADO A REGISTRAR BOLETIM DE OCORRÊNCIA NA DELEGACIA\uE000 PEDE REPASSE A REDE');
+    }
   }),
 
   categoria('Direção Perigosa', 'Condução perigosa de veículo ou embarcação', [

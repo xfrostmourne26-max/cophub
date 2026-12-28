@@ -26,30 +26,46 @@
 //  repositório. Deixe o repositório privado (Settings › Danger Zone › Change visibility).
 // =====================================================================================================
 
+// ---- TURNOS (nome em minúsculo) ----
+export const TURNOS = {
+  alpha: { inicio: '00:00', fim: '06:20' },
+  bravo: { inicio: '06:00', fim: '12:20' },
+  charlie: { inicio: '12:00', fim: '18:20' },
+  delta: { inicio: '18:00', fim: '00:20' },
+};
+
+// ---- FALAS DA CAPI. {nome} = primeiro nome (ou apelido); {saudacao} = Bom dia / Boa tarde / Boa noite ----
+export const FALAS = {
+  intervaloMin: 150, // mínimo de minutos entre comentários direcionados à mesma pessoa
+  saudacoes: ['{saudacao}, {nome}! Bom plantão 🦫', '{saudacao}, {nome}! A Capi está por aqui se precisar 🦫'],
+  aniversario: '🎉 Feliz aniversário, {nome}! A Capi deseja um ótimo dia.',
+  curiosidade: '{nome}, lembrei de uma coisa sobre você: {texto}',
+};
+
+// ---- PESSOAS. Para adicionar: copie um bloco inteiro { ... }, cole abaixo e preencha. Só "nome" é obrigatório.
+//  interacao-capi: frases que a Capi fala direto para a pessoa. Comece com "pausa:" para falar na hora da pausa.
+//  curiosidades: qualquer um que perguntar "quem é fulano?" recebe; evite o que possa constranger.
 export const EQUIPE = [
   {
     nome: 'Luis Murilo Castilho',
     apelido: '',
     email: 'lcastilhom@minsait.com',
-    cargo: 'Suporte do CopHub e do Capi',
-    equipes: [],
-    sobre: 'Responsável por atender dúvidas e pedidos de suporte do CopHub e da extensão Capi.',
-    curiosidades: [],
+    matricula: '867961',
+    admissao: '24-04-2026', // DD-MM-AAAA
+    aniversario: '02-09', // DD-MM
+    turno: 'delta',
+    equipes: ['Delta'],
+    cargo: 'Operador',
+    sobre: 'Criou o CopHub e a Capi, faz a manutenção constante e dá suporte a todas as equipes.',
+    curiosidades: ['é viciado em energético Monster, só no sabor tradicional', 'programa jogos em C#'],
+    'interacao-capi': ['BOM DIA, CHEFE!', 'pausa: HORA DO MONSTER, NÃO?'],
   },
 
-  // ---- MODELO: copie o bloco abaixo, tire o "//" das linhas e preencha. Pode apagar o que não souber. ----
+  // ---- MODELO (tire o "//") ----
   // {
-  //   nome: 'Nome Completo da Pessoa',
-  //   apelido: '',
-  //   email: 'pessoa@empresa.com',
-  //   cargo: 'Supervisora',
-  //   setor: 'COPOM — turno B',
-  //   turno: 'Noite (19h às 7h)',
-  //   equipes: ['Delta'],
-  //   admissao: '2021-05',
-  //   nascimento: '',            // não sei quando nasceu: deixe vazio
-  //   sobre: '',                 // sem nada a dizer: deixe vazio
-  //   curiosidades: [],          // sem curiosidades: lista vazia
+  //   nome: 'Nome Completo', apelido: '', email: 'pessoa@minsait.com', matricula: '',
+  //   admissao: '', aniversario: '', turno: 'delta', equipes: ['Delta'], cargo: 'Operador',
+  //   sobre: '', curiosidades: [], 'interacao-capi': [],
   // },
 ];
 
@@ -58,6 +74,11 @@ export const EQUIPE = [
 //  tags    palavras que fazem o Capi lembrar dessa história (ex.: nome da equipe, de um lugar, de um apelido)
 //  texto   a história em si, em linguagem natural (pode ser longa, mas só fatos que você quer que ele conte)
 export const LORE = [
+  {
+    titulo: 'Indra / Minsait',
+    tags: ['indra', 'minsait', 'empresa', 'terceirizada', 'aracaju'],
+    texto: 'A Indra é uma multinacional espanhola de tecnologia e consultoria; Minsait é a marca do grupo para tecnologia da informação. Atualmente atua como empresa terceirizada para o Estado, prestando o atendimento de emergência do 190 no COPOM junto aos policiais militares. Há também uma operação desse tipo da Indra em Aracaju.',
+  },
   {
     titulo: 'Quem é a Capi',
     tags: ['capi', 'capivara', 'mascote'],

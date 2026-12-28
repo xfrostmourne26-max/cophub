@@ -662,7 +662,11 @@ function gerarTexto() {
   const partes = [];
   if (catAtual.prefixo) partes.push({ txt: higiene(aplicarModelo(catAtual.prefixo, ctx, { txt: '', num: NaN })), ponto: false });
   partes.push(...pecas);
-  if (catAtual.sufixo) partes.push({ txt: higiene(aplicarModelo(catAtual.sufixo, ctx, { txt: '', num: NaN })), ponto: false });
+  // sufixo: texto fixo ou função (decide o fecho conforme o que foi preenchido)
+  const sufixo = typeof catAtual.sufixo === 'function'
+    ? catAtual.sufixo(id => controles.find(c => c.f.id === id && c.visivel)?.get())
+    : catAtual.sufixo;
+  if (sufixo) partes.push({ txt: higiene(aplicarModelo(sufixo, ctx, { txt: '', num: NaN })), ponto: false });
 
   const texto = partes
     .filter(p => p.txt)
