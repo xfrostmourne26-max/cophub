@@ -135,7 +135,7 @@ function carregarCategorias() {
           const dup = vs.find((v, k) => vs.indexOf(v) !== k);
           if (dup) probs.push(`${r}: opção repetida "${dup}"`);
         }
-        if (f && f.mostrarSe && !c.campos.some(x => x.id === f.mostrarSe.campo)) probs.push(`${r}: mostrarSe aponta para campo inexistente`);
+        if (f && f.mostrarSe && typeof f.mostrarSe !== 'function' && !c.campos.some(x => x.id === f.mostrarSe.campo)) probs.push(`${r}: mostrarSe aponta para campo inexistente`);
       });
     }
     if (probs.length) { ERROS.push(`Categoria "${c.nome || c.id || '#' + (i + 1)}": ${probs.join('; ')}.`); return; }
@@ -537,7 +537,9 @@ function calcularVisibilidade() {
     if (memo.has(c)) return memo.get(c);
     const r = c.f.mostrarSe;
     let ok = true;
-    if (r && !pilha.includes(c)) {
+    if (typeof r === 'function') {
+      ok = !!r(id => porId.get(id)?.get());
+    } else if (r && !pilha.includes(c)) {
       const pai = porId.get(r.campo);
       ok = !!pai && vis(pai, [...pilha, c]) && condicaoOk(r, pai);
     }
@@ -685,6 +687,8 @@ function opcoesComAviso() {
       if (msg) out.push({ rotulo: o.rotulo, msg, bloqueia: !!o.orientacao || o.bloqueia });
     });
   });
+  const alerta = catAtual?.alertaTela?.(id => controles.find(c => c.f.id === id && c.visivel)?.get());
+  if (alerta) out.push({ rotulo: 'Atenção', msg: alerta, bloqueia: false });
   return out;
 }
 

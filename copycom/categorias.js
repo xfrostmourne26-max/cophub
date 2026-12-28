@@ -181,13 +181,38 @@ const BLOCO = {
     ...extra
   }),
 
-  solicitacao: () => lista('solicitacao', 'SOLICITAÇÃO', ops([
-    'PEDE APOIO DA POLÍCIA',
-    ['PEDE AVERIGUAÇÃO', 'PEDE AVERIGUAÇÃO DA POLÍCIA'],
-    ['EXIGE PROVIDÊNCIAS', 'EXIGE PROVIDÊNCIAS DA POLÍCIA'],
-    ['PEDE ANONIMATO', 'PEDE ANONIMATO E AVERIGUAÇÃO'],
-    ['QUER REPRESENTAR', 'RELATA QUE IRÁ REPRESENTAR E AGUARDA NO LOCAL']
-  ]), { pontoAntes: true })
+  /* Fatos sobre o solicitante. Pedido de apoio/viatura NÃO entra aqui. */
+  solicitante: () => multi('info-solicitante', 'SOLICITANTE', ops([
+    'PEDE ANONIMATO',
+    ['IRÁ REPRESENTAR', 'RELATA QUE IRÁ REPRESENTAR']
+  ]), { pontoAntes: true, texto: '{valor}' }),
+
+  /* EXCEÇÃO: somente prioridade (violência doméstica contra a mulher) */
+  apoioPrioridade: (quando) => checkbox('apoio-prioridade', 'PEDE APOIO DA POLÍCIA (PRIORIDADE)', {
+    pontoAntes: true,
+    texto: 'PEDE APOIO DA POLÍCIA',
+    ...(quando ? { mostrarSe: quando } : {})
+  })
+};
+
+/* ---------- 3b. PRIORIDADES ---------- */
+const FAMILIARES = new Set(AUTORES_FAMILIARES.map(([rotulo]) => rotulo));
+
+/* Violência doméstica contra a mulher: autor familiar/parceiro e vítima que não é claramente homem */
+const violDomesticaMulher = campoAutor => valor => {
+  const autor = valor(campoAutor), vitima = valor('vitima');
+  if (!FAMILIARES.has(autor) || ['FILHO', 'PAI', 'VIZINHO'].includes(vitima)) return false;
+  return !(vitima === 'SOLICITANTE' && /ESPOSA|COMPANHEIRA|NAMORADA/.test(autor));
+};
+
+/* Desaparecimento prioritário: menor, idoso ou pessoa especial */
+const desaparecidoPrioritario = valor => {
+  const pessoa = valor('pessoa');
+  const idade = valor('idade');
+  const temIdade = idade !== undefined && idade !== null && idade !== '';
+  return ['BEBÊ', 'CRIANÇA', 'ADOLESCENTE', 'IDOSO', 'PESSOA COM DEFICIÊNCIA'].includes(pessoa)
+    || (temIdade && (Number(idade) < 18 || Number(idade) >= 60))
+    || [].concat(valor('condicoes') || []).some(c => /DEFICIÊNCIA|AUTISTA|DEMÊNCIA|PSIQUIÁTRICOS|SURTO/.test(c));
 };
 
 /* ---------- 4. CATEGORIAS (ordenam automaticamente em ordem alfabética em app.js) ---------- */
@@ -229,7 +254,7 @@ return [
       ['SOB EFEITO DE DROGAS', 'RESPONSÁVEL APARENTA ESTAR SOB EFEITO DE DROGAS'],
       ['SE RECUSA A CUIDAR', 'RESPONSÁVEL SE RECUSA A PRESTAR CUIDADOS']
     ]), { pontoAntes: true }),
-    BLOCO.solicitacao()
+    BLOCO.solicitante()
   ], {
     icone: 'fa-solid fa-child-reaching',
     cor: '#a855f7',
@@ -251,7 +276,8 @@ return [
     ]), { pontoAntes: true, texto: 'RELATA AMEAÇAS DE {valor}' }),
     BLOCO.situacao(),
     BLOCO.recorrente(),
-    BLOCO.solicitacao()
+    BLOCO.solicitante(),
+    BLOCO.apoioPrioridade(violDomesticaMulher('autor'))
   ], {
     icone: 'fa-solid fa-triangle-exclamation',
     cor: '#ea580c',
@@ -285,7 +311,7 @@ return [
       })
     ], { pontoAntes: true }),
     BLOCO.recorrente(),
-    BLOCO.solicitacao()
+    BLOCO.solicitante()
   ], {
     icone: 'fa-solid fa-horse',
     cor: '#16a34a',
@@ -380,7 +406,7 @@ return [
       ['AINDA NO LOCAL', 'O MESMO AINDA SE ENCONTRA NO LOCAL'],
       ['JÁ NÃO ESTÁ NO LOCAL', 'O MESMO JÁ NÃO SE ENCONTRA NO LOCAL']
     ]), { pontoAntes: true, texto: '{valor}' }),
-    BLOCO.solicitacao()
+    BLOCO.solicitante()
   ], {
     id: 'atividade-suspeita',
     icone: 'fa-solid fa-user-secret',
@@ -408,7 +434,7 @@ return [
     BLOCO.descricao(),
     BLOCO.situacao(),
     BLOCO.recorrente(),
-    BLOCO.solicitacao()
+    BLOCO.solicitante()
   ], {
     icone: 'fa-solid fa-eye-slash',
     cor: '#db2777',
@@ -447,18 +473,14 @@ return [
     cor: '#7c3aed',
     palavrasChave: ['desaparecimento', 'desaparecido', 'sumiu', 'sumico', 'perdido', 'crianca perdida', 'fugiu de casa', 'idoso perdido'],
     natureza: NAT.desaparecimento,
-    // Fecho automático: vítima vulnerável pede viatura; os demais são orientados a registrar B.O.
-    sufixo: valor => {
-      const pessoa = valor('pessoa');
-      if (!pessoa) return '';
-      const idade = valor('idade');
-      const temIdade = idade !== undefined && idade !== null && idade !== '';
-      const vulneravel = ['BEBÊ', 'CRIANÇA', 'ADOLESCENTE', 'IDOSO', 'PESSOA COM DEFICIÊNCIA'].includes(pessoa)
-        || (temIdade && (Number(idade) < 18 || Number(idade) >= 60))
-        || [].concat(valor('condicoes') || []).some(c => /DEFICIÊNCIA|AUTISTA|DEMÊNCIA|PSIQUIÁTRICOS|SURTO/.test(c));
-      return '\uE000 ' + (vulneravel
-        ? 'DEVIDO À VULNERABILIDADE DA VÍTIMA, PEDE PRESENÇA POLICIAL NO LOCAL E AGUARDA ATENDIMENTO'
-        : 'SOLICITANTE ORIENTADO A REGISTRAR BOLETIM DE OCORRÊNCIA NA DELEGACIA\uE000 PEDE REPASSE A REDE');
+    // Alinhamento 28/12: a descrição nunca pede viatura (o contato já é a solicitação)
+    sufixo: valor => (!valor('pessoa') || desaparecidoPrioritario(valor))
+      ? ''
+      : '\uE000 SOLICITANTE ORIENTADO A REGISTRAR BOLETIM DE OCORRÊNCIA NA DELEGACIA',
+    // Aviso só na tela do atendente; não vai para o texto
+    alertaTela: valor => {
+      if (!valor('pessoa')) return '';
+      return desaparecidoPrioritario(valor) ? 'PRIORIDADE (menor, idoso ou pessoa especial). Informar a Supervisão.': '';
     }
   }),
 
@@ -514,7 +536,7 @@ return [
       ['ACOMPANHANDO A DISTÂNCIA', 'INFORMA QUE ESTÁ ACOMPANHANDO O VEÍCULO A DISTÂNCIA']
     ]), { pontoAntes: true }),
     BLOCO.recorrente(),
-    BLOCO.solicitacao()
+    BLOCO.solicitante()
   ], {
     icone: 'fa-solid fa-gauge-high',
     cor: '#e11d48',
@@ -630,8 +652,7 @@ return [
       'alarme', 'disparo de alarme', 'monitoramento', 'verisure', 'tecban', 'bancos',
       'intrusao', 'panico', 'queda de sinal', 'caixa 24h', 'caixa eletronico', 'torre de telefonia'
     ],
-    natureza: NAT.alarme,
-    sufixo: '\uE000 PEDE PRESENÇA POLICIAL'
+    natureza: NAT.alarme
   }),
 
   categoria('Disparo de Arma de Fogo', 'Estatuto do Desarmamento', [
@@ -653,7 +674,7 @@ return [
     ], { pontoAntes: true, texto: 'INFORMA QUE {valor}' }),
     BLOCO.veiculo(),
     BLOCO.descricao('descricao', 'DESCRIÇÃO DO ATIRADOR'),
-    BLOCO.solicitacao()
+    BLOCO.solicitante()
   ], {
     icone: 'fa-solid fa-crosshairs',
     cor: '#b91c1c',
@@ -681,7 +702,7 @@ return [
     }),
     BLOCO.veiculo(),
     BLOCO.recorrente(),
-    BLOCO.solicitacao()
+    BLOCO.solicitante()
   ], {
     icone: 'fa-solid fa-capsules',
     cor: '#0d9488',
@@ -725,7 +746,7 @@ return [
       ['DEFESA CIVIL', 'DEFESA CIVIL ACIONADA']
     ]), { pontoAntes: true }),
     BLOCO.recorrente(),
-    BLOCO.solicitacao()
+    BLOCO.solicitante()
   ], {
     id: 'emissao-fumaca-incendio',
     icone: 'fa-solid fa-fire',
@@ -823,7 +844,7 @@ return [
       texto: 'SEGUIU SENTIDO {valor}'
     }),
     BLOCO.descricao(),
-    BLOCO.solicitacao()
+    BLOCO.solicitante()
   ], {
     icone: 'fa-solid fa-mask',
     cor: '#4f46e5',
@@ -883,7 +904,7 @@ return [
     ]), { pontoAntes: true }),
     BLOCO.descricao(),
     BLOCO.recorrente(),
-    BLOCO.solicitacao()
+    BLOCO.solicitante()
   ], {
     icone: 'fa-solid fa-door-open',
     cor: '#9333ea',
@@ -910,7 +931,8 @@ return [
       op('VÍTIMA PRECISA DE MÉDICO', 'A VÍTIMA NECESSITA DE ATENDIMENTO MÉDICO')
     ], { pontoAntes: true, texto: 'RELATA QUE {valor}' }),
     BLOCO.recorrente(),
-    BLOCO.solicitacao()
+    BLOCO.solicitante(),
+    BLOCO.apoioPrioridade(violDomesticaMulher('agressor'))
   ], {
     id: 'lesao-corporal',
     icone: 'fa-solid fa-hand-fist',
@@ -937,7 +959,7 @@ return [
       ['PROPRIETÁRIO', 'SEU PROPRIETÁRIO'], ['VIZINHO', 'UM VIZINHO'], ['DESCONHECIDO', 'UMA PESSOA NÃO IDENTIFICADA']
     ]), { pontoAntes: true, texto: 'POR PARTE DE {valor}' }),
     BLOCO.recorrente(),
-    BLOCO.solicitacao()
+    BLOCO.solicitante()
   ], {
     icone: 'fa-solid fa-paw',
     cor: '#059669',
@@ -998,12 +1020,7 @@ return [
       pontoAntes: true,
       texto: 'PERTURBAÇÃO DO SOSSEGO AUDÍVEL DURANTE A CHAMADA'
     }),
-    lista('representacao', 'REPRESENTAÇÃO', ops([
-      ['QUER REPRESENTAR', 'RELATA QUE IRÁ REPRESENTAR E AGUARDA NO LOCAL'],
-      ['ANONIMATO', 'PEDE ANONIMATO E ORIENTAÇÃO DA POLÍCIA'],
-      'PEDE APOIO DA POLÍCIA',
-      ['ANONIMATO E APOIO', 'PEDE ANONIMATO E APOIO DA POLÍCIA']
-    ]), { pontoAntes: true })
+    BLOCO.solicitante()
   ], {
     id: 'perturbacao-sossego',
     icone: 'fa-solid fa-volume-high',
@@ -1069,7 +1086,8 @@ return [
     ]),
 
     BLOCO.recorrente(),
-    BLOCO.solicitacao()
+    BLOCO.solicitante(),
+    BLOCO.apoioPrioridade()
   ], {
     id: 'quebra-de-medida-protetiva',
     icone: 'fa-solid fa-shield-halved',
@@ -1121,7 +1139,7 @@ return [
       ['ENVOLVIDOS EVADIRAM-SE', 'INFORMA QUE OS ENVOLVIDOS SE EVADIRAM DO LOCAL']
     ]), { pontoAntes: true }),
     BLOCO.recorrente(),
-    BLOCO.solicitacao()
+    BLOCO.solicitante()
   ], {
     icone: 'fa-solid fa-people-arrows',
     cor: '#c2410c',
