@@ -82,11 +82,12 @@ async function central() {
     el.innerHTML = '<div class="entrar"><h2>Central de monitoria</h2><p>Conecte-se para acompanhar suas monitorias, prazos e devolutivas.</p><button class="btn pri">Conectar</button></div>';
     el.querySelector('button').onclick = exigirLogin; return;
   }
+  const gente = pessoas.length ? null : carregarPessoas(); // em paralelo com a lista
   const { data, error } = await sb.from(T).select('id,titulo,operador_nome,operador_email,matricula,nota,aprovado,estagio,responsavel,criador,prazo,updated_at,criado_em,enviado_por,enviado_em,revisado_por,revisado_em,devolucoes,finalizado_em').order('updated_at', { ascending: false }).limit(200);
   if (n !== vez) return;
   if (error) { el.innerHTML = `<p class="selo mau">Não foi possível carregar: ${h(error.message)}. Rode supabase/monitoria-v2.sql no SQL Editor.</p>`; return; }
   lista = data;
-  if (!pessoas.length) await carregarPessoas();
+  await gente;
   if (n !== vez) return;
   el.innerHTML = `<header class="topo"><h2>Central de monitoria</h2>${gestao() ? '<button class="btn" data-c="fichas">Fichas</button><button class="btn" data-c="acomp">Acompanhamento</button><button class="btn" data-c="qual">Qualidade mensal</button><button class="btn pri" data-c="nova">Nova monitoria</button>' : ''}<button class="btn" data-c="att">Atualizar</button></header>
   <nav class="filtros">${Object.entries(FILTROS).map(([k, [nome, f]]) => `<button data-f="${k}" class="${k === 'atraso' ? 'mau' : ''}"><b>${lista.filter(f).length}</b>${nome}</button>`).join('')}</nav>

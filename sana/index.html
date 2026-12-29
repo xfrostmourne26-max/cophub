@@ -8,13 +8,14 @@
   <script>
     try { document.documentElement.setAttribute("data-theme", localStorage.getItem("copom_theme") || "light"); } catch (_) {}
   </script>
+  <link rel="preconnect" href="https://yzqankpnwzjtojyvecku.supabase.co" crossorigin>
   <link rel="stylesheet" href="/shared/tokens.css">
   <link rel="stylesheet" href="/shared/header.css">
   <link rel="stylesheet" href="/shared/footer.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="/sana/style.css?v=15">
   <link rel="icon" type="image/png" href="/favicon.png">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
 <body>
 <!-- Header único: logo, navegação, busca do SANA, conta e tema -->
@@ -85,11 +86,11 @@
   import("/shared/footer.js").then(m => m.mountCophubFooter());
 </script>
 <div id="app-footer"></div>
-<script src="/sana/config.js?v=7"></script>
-<script src="/sana/app.js?v=18"></script>
-<script src="/sana/acesso.js?v=18"></script>
-<script src="/sana/fichas.js?v=11"></script>
-<script src="/sana/monitoria.js?v=18"></script>
-<script src="/sana/qualidade.js?v=13"></script>
+<script defer src="/sana/config.js?v=7"></script>
+<script defer src="/sana/app.js?v=19"></script>
+<script defer src="/sana/acesso.js?v=18"></script>
+<script defer src="/sana/fichas.js?v=11"></script>
+<script defer src="/sana/monitoria.js?v=19"></script>
+<script defer src="/sana/qualidade.js?v=13"></script>
 </body>
 </html>

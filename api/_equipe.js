@@ -38,9 +38,19 @@ export const TURNOS = {
 // ---- FALAS DA CAPI. {nome} = primeiro nome (ou apelido); {saudacao} = Bom dia / Boa tarde / Boa noite ----
 export const FALAS = {
   intervaloMin: 150, // mínimo de minutos entre comentários direcionados à mesma pessoa
-  saudacoes: ['{saudacao}, {nome}! Bom plantão 🦫', '{saudacao}, {nome}! A Capi está por aqui se precisar 🦫'],
+  saudacoes: [
+    '{saudacao}, {nome}! Bom plantão 🦫',
+    '{saudacao}, {nome}! A Capi está por aqui se precisar 🦫',
+    '{saudacao}, {nome}! Capim conferido, headset a postos. Vamos nessa? 🌿',
+    '{saudacao}, {nome}! Ligação difícil? Respira, que eu cuido dos atalhos.',
+    '{saudacao}, {nome}! Já bebeu água hoje? A capivara aqui recomenda 💧',
+  ],
   aniversario: '🎉 Feliz aniversário, {nome}! A Capi deseja um ótimo dia.',
-  curiosidade: '{nome}, lembrei de uma coisa sobre você: {texto}',
+  curiosidade: [
+    '{nome}, lembrei de uma coisa sobre você: {texto}',
+    '{nome}, está nos arquivos secretos da Capi: {texto}',
+    'Momento curiosidade, {nome}! {texto}',
+  ],
 };
 
 // ---- PESSOAS. Para adicionar: copie um bloco inteiro { ... }, cole abaixo e preencha. Só "nome" é obrigatório.
@@ -74,7 +84,7 @@ export const EQUIPE = [
     cargo: 'Supervisor',
     sobre: '',
     curiosidades: ['Jean Da Silva foi o primeiro supervisor da INDRA a eliminar completamente o consumo de Pipocas nos domínios do COPOM.'],
-    'interacao-capi': [],
+    'interacao-capi': ["Chefe Jean, área livre de pipoca? 🍿🚫"],
   },
   {
     nome: 'Gustavo Henrique Braga',
@@ -88,7 +98,7 @@ export const EQUIPE = [
     cargo: 'Supervisor',
     sobre: '',
     curiosidades: ['Formado em história, é Professor nas horas vagas.', 'Melhor amigo do VITOR ARKANJO.'],
-    'interacao-capi': [],
+    'interacao-capi': ["Professor {nome}, hoje tem aula de história ou de plantão?"],
   },
   {
     nome: 'Beatriz Cruz de Oliveira',
@@ -102,7 +112,7 @@ export const EQUIPE = [
     cargo: 'Coordenadora',
     sobre: '',
     curiosidades: ['Antiga Supervisora que Subia os funcionários.'],
-    'interacao-capi': [],
+    'interacao-capi': ["{nome}, coordenação na área! A Capi ajeitou a postura 🦫"],
   },
 
   {
@@ -117,7 +127,7 @@ export const EQUIPE = [
     cargo: "Atendente",
     sobre: '',
     curiosidades: ["Participou na criação e manutenção do CopHub e da capi-delta.", "Na linha de frente, é responsável por publicar a Capi na loja oficial do Chrome Extensions."],
-    'interacao-capi': [],
+    'interacao-capi': ["{nome}, a loja do Chrome manda lembranças. Capi publicada é Capi feliz!"],
   },
   {
     nome: "Matheus Ribeiro Silva Barros",
@@ -131,7 +141,7 @@ export const EQUIPE = [
     cargo: "Atendente",
     sobre: '',
     curiosidades: ["Segundo melhor falador de Español do COPOM."],
-    'interacao-capi': [],
+    'interacao-capi': ["¿Todo bien, {nome}? La capibara está aquí 🦫"],
   },
   {
     nome: "Cristiane Calabrese",
@@ -145,7 +155,7 @@ export const EQUIPE = [
     cargo: "Atendente",
     sobre: '',
     curiosidades: ["Apesar de ganhar um BIS BRANCO, ainda assim acha justo comparar com um mísero Milka.", "Sempre compra guloseimas para o time.", "Sustenta o vício insaciável por Monster do Castilho.", "No turno dela ninguém passa fome."],
-    'interacao-capi': [],
+    'interacao-capi': ["{nome}, o time pergunta: hoje tem guloseima? 🍫", "pausa: Pausa! BIS branco ou Milka?"],
   },
   {
     nome: "Thaissa Carolina Nazário De Jesus",
@@ -187,7 +197,7 @@ export const EQUIPE = [
     cargo: "Atendente",
     sobre: '',
     curiosidades: ["Responsável por alimentar 80% da equipe Delta em meados de setembro a novembro."],
-    'interacao-capi': [],
+    'interacao-capi': ["{nome}, a Delta agradece cada lanche. A Capi aceita capim 🌿"],
   },
   {
     nome: "Icaro Daniel Da Silva Rodrigues",
@@ -201,7 +211,7 @@ export const EQUIPE = [
     cargo: "Atendente",
     sobre: '',
     curiosidades: ["Responsável por perder 2 latinhas de Monster a caminho do trabalho por conta de 'GRAU' na moto.", "Uma máquina de matar.", "Já teve uma fratura no dedo indicador da mão direita causada por uma pressão na junta do dedo após tampar as vias auditivas da funcionária Ingridi Vaz."],
-    'interacao-capi': [],
+    'interacao-capi': ["{nome}, hoje os Monsters chegaram inteiros? 🏍️"],
   },
   {
     nome: "Pollyana Andrade Asserman Da Silva",
@@ -229,7 +239,7 @@ export const EQUIPE = [
     cargo: "Atendente",
     sobre: '',
     curiosidades: ["Veio da BRAVO para a DELTA pra ficar.", "Vegetariana.", "Frequentemente confundida como 'SARA RECEBA' pelo nosso Super."],
-    'interacao-capi': [],
+    'interacao-capi': ["{nome}, sem pressa: é SARA, não RECEBA. Eu anotei certo 🦫", "pausa: Pausa! Meu capim também é vegetariano 🌱"],
   },
   {
     nome: "Anderson Luiz De Matos Domingues",
@@ -243,7 +253,7 @@ export const EQUIPE = [
     cargo: "Supervisor",
     sobre: '',
     curiosidades: ["Possui uma EcoSport vermelha.", "Já perdeu a placa do veículo nas dependências do COPOM; levou alguns dias até recuperar, graças a uma ação conjunta da DELTA e da ALPHA.", "Durante um sorteio de véspera de Natal da equipe Delta, de um voucher de 150 reais, foi acusado de ter forjado o sorteio, pois o nome 'Carlos' sempre aparecia nos testes.", "Responsável pelo número elevado de reclamações envolvendo a escala de dezembro.", "O primeiro a receber as broncas pela Indra como um todo."],
-    'interacao-capi': [],
+    'interacao-capi': ["Super, a placa da EcoSport está no lugar? 🚗"],
   },
   {
     nome: "Claudio Rogerio Bertho Da Silva",
@@ -257,7 +267,7 @@ export const EQUIPE = [
     cargo: "Supervisor",
     sobre: '',
     curiosidades: ["Responsável por vários sistemas que outras pessoas da gestão utilizam.", "Barra de cereal.", "Conhecido por ofertas irrecusáveis de troca de turnos, convertendo os melhores atendentes dos outros turnos para a Charlie."],
-    'interacao-capi': [],
+    'interacao-capi': ["{nome}, alguma oferta irrecusável de troca de turno hoje?", "pausa: Barra de cereal na pausa, {nome}?"],
   },
   // ---- EX-INTEGRANTES (sem "equipes", para não serem listados como equipe atual) ----
   {
@@ -331,6 +341,10 @@ export const LORE = [
     texto: "O supervisor Anderson perdeu a placa da EcoSport vermelha nas dependências do COPOM. Levou alguns dias até recuperá-la, graças a uma ação conjunta da Delta com a Alpha.",
   },
 
+  {"titulo": "Monster: o combustível do Castilho", "tags": ["monster", "energetico", "castilho"], "texto": "Castilho, criador do CopHub e da Capi, é fã de Monster no sabor tradicional. A Cristiane ajuda a manter o estoque desse vício em dia."},
+  {"titulo": "BIS branco x Milka", "tags": ["bis", "milka", "guloseima", "chocolate"], "texto": "Na Delta, a Cristiane garante que ninguém passa fome no turno dela. Mesmo ganhando um BIS branco, ela ainda acha justo comparar com um Milka."},
+  {"titulo": "As trocas irrecusáveis da Charlie", "tags": ["charlie", "troca de turno", "claudio"], "texto": "O supervisor Claudio, da Charlie, é conhecido pelas ofertas irrecusáveis de troca de turno, que levam ótimos atendentes de outros turnos para a equipe dele."},
+  {"titulo": "Zona livre de pipoca", "tags": ["pipoca", "jean", "alpha"], "texto": "Jean Da Silva ficou conhecido como o primeiro supervisor da Indra a eliminar completamente o consumo de pipoca nos domínios do COPOM."},
   // ---- MODELO (tire o "//" e preencha com a história REAL da equipe) ----
   // {
   //   titulo: 'Equipe Delta',

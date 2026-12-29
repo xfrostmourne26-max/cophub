@@ -27,22 +27,32 @@ async function cache(key, val) {
   });
 }
 const ok = ({ data, error }) => { if (error) throw error; return data; };
-async function carregarDados() {
-  const v = ok(await sb.from('SYNC_VERSAO').select('versao').single()).versao;
+let emCurso, IDX = new Map();
+const depois = (fn, ms = 120) => { let t; return e => { clearTimeout(t); t = setTimeout(fn, ms, e); }; };
+function aplicar(c) {
+  N = c.nat; A = new Map(c.arts.map(a => [a.id, a]));
+  IDX = new Map(N.map(n => [n.id, norm(`${n.id} ${n.natureza} ${art(n)?.busca || ''}`)])); // normaliza uma vez só
+  $('status').classList.add('hidden');
+  lista();
+}
+const carregarDados = () => emCurso ||= sincronizar().finally(() => { emCurso = null; });
+async function sincronizar() {
   let c = await cache('indice');
+  if (c && !N.length) aplicar(c); // mostra o cache na hora e confere a versão depois
+  const v = ok(await sb.from('SYNC_VERSAO').select('versao').single()).versao;
   if (c?.v !== v) {
-    const nat = ok(await sb.from('NATUREZAS').select('id,natureza,artigo_id').order('id'));
-    const idx = ok(await sb.from('ARTIGOS').select('id,updated_at'));
+    const [nat, idx] = (await Promise.all([
+      sb.from('NATUREZAS').select('id,natureza,artigo_id').order('id'), sb.from('ARTIGOS').select('id,updated_at')
+    ])).map(ok);
     const antes = new Map((c?.arts || []).map(a => [a.id, a]));
     const mudou = idx.filter(a => antes.get(a.id)?.updated_at !== a.updated_at).map(a => a.id);
-    for (let i = 0; i < mudou.length; i += 100)
-      ok(await sb.from('ARTIGOS').select('id,busca,updated_at').in('id', mudou.slice(i, i + 100))).forEach(a => antes.set(a.id, a));
+    const lotes = [];
+    for (let i = 0; i < mudou.length; i += 100) lotes.push(sb.from('ARTIGOS').select('id,busca,updated_at').in('id', mudou.slice(i, i + 100)));
+    (await Promise.all(lotes)).flatMap(ok).forEach(a => antes.set(a.id, a));
     c = { v, nat, arts: idx.map(a => antes.get(a.id)).filter(Boolean) };
     await cache('indice', c);
   }
-  N = c.nat; A = new Map(c.arts.map(a => [a.id, a]));
-  $('status').classList.add('hidden');
-  lista();
+  aplicar(c);
 }
 async function corpo(a) {
   const c = await cache('c' + a.id);
@@ -118,7 +128,7 @@ function permissoes() {
 function pesquisar(v) {
   const t = norm(v).split(/\s+/).filter(Boolean);
   if (!t.length) return $('res').classList.add('hidden');
-  const r = N.filter(n => { const x = norm(`${n.id} ${n.natureza} ${art(n)?.busca || ''}`); return t.every(k => x.includes(k)); }).slice(0, 40);
+  const r = N.filter(n => { const x = IDX.get(n.id); return t.every(k => x.includes(k)); }).slice(0, 40);
   $('res').replaceChildren(...r.map(n => {
     const b = botao('res-item', `<div class="res-top"><span class="res-badge">${publicada(n) ? 'Natureza' : 'Sem manual'}</span><span class="res-title">${n.id} · ${escapeHtml(n.natureza)}</span></div><span class="res-snip">${escapeHtml((art(n)?.busca || '').slice(0, 110))}</span>`, () => abrir(n.id));
     b.dataset.kind = 'natureza'; b.dataset.id = n.id; return b;
@@ -235,8 +245,8 @@ $('btn-monitorias').onclick = () => { drawer(false); voltarInicio(); };
 $('nav-inicio').onclick = voltarInicio;
 $('btn-menu-mobile').onclick = () => drawer(!$('sidebar-drawer').classList.contains('open'));
 $('drawer-backdrop').onclick = () => drawer(false);
-$('filtro').oninput = lista;
-$('busca').oninput = e => pesquisar(e.target.value);
+$('filtro').oninput = depois(lista);
+$('busca').oninput = depois(e => pesquisar(e.target.value));
 $('form-busca').onsubmit = e => { e.preventDefault(); pesquisar($('busca').value); };
 document.addEventListener('click', e => { if (!e.target.closest('.search')) $('res').classList.add('hidden'); });
 document.querySelectorAll('[data-fechar]').forEach(b => { b.onclick = () => b.closest('.modal').classList.add('hidden'); });
@@ -248,7 +258,7 @@ $('btn-vincular').onclick = () => {
   const a = art(cur); if (!a) return alert('Salve um conteúdo antes de vincular.');
   sel = new Set(N.filter(n => n.artigo_id === a.id).map(n => n.id)); vinculos(); $('modal-vinc').classList.remove('hidden');
 };
-$('v-busca').oninput = vinculos;
+$('v-busca').oninput = depois(vinculos);
 $('v-ok').onclick = salvarVinculos;
 const fonte = d => { size = Math.max(15, Math.min(27, size + d)); document.documentElement.style.setProperty('--read', size + 'px'); $('tam').textContent = size + ' px'; };
 $('menos').onclick = () => fonte(-1); $('mais').onclick = () => fonte(1);
