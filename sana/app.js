@@ -227,7 +227,7 @@ $('form-acesso').onsubmit = async e => {
   if (error?.code === 'invalid_credentials' && senha !== senha.trim()) ({ error } = await sb.auth.signInWithPassword({ email, password: senha.trim() }));
   if (error) return ($('a-msg').textContent = error.code === 'invalid_credentials' ? 'E-mail ou senha incorretos. Esqueceu? Peça à coordenação para redefinir.'
     : error.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos.' : 'Não foi possível entrar: ' + error.message);
-  $('modal-acesso').classList.add('hidden'); sessao();
+  $('modal-acesso').classList.add('hidden'); sessao().then(() => window.registrarPessoa?.());
 };
 $('btn-entrar').onclick = exigirLogin;
 $('btn-sair').onclick = async () => { await sb.auth.signOut(); location.reload(); };

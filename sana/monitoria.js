@@ -17,6 +17,7 @@ css.textContent = `#mon{width:min(960px,96vw);height:92vh;border:0;border-radius
 #mon .hint{display:block;margin:0 0 4px 26px;color:var(--muted);font-size:12px}
 @media(max-width:600px){#mon table{display:block;overflow-x:auto}#mon fieldset{padding:6px}}
 #mon{padding-top:0}#mon .fixo{position:sticky;top:0;z-index:2;background:var(--paper,#fff);justify-content:flex-start;margin:0 0 8px;padding:12px 0 8px}
+#mon .envio{justify-content:flex-start;align-items:end;width:100%;border:0}#mon .envio label{display:grid;flex:1;max-width:420px}#mon .nota-envio{width:100%;color:var(--muted)}
 #mon .barra{margin:6px 0}#mon .barra i{display:block;height:8px;background:#dc2626;border-radius:4px}#mon .chk{display:block}#mon .form.larga{max-width:none}
 @media(max-width:600px){#mon .q{grid-template-columns:76px 1fr auto auto}#mon .q [data-k=t]{grid-column:1/-1}}
 #mon::backdrop{background:#0007}#mon input,#mon select,#mon textarea{padding:6px;margin:3px;border:1px solid #cbd5e1;border-radius:6px;max-width:100%;background:transparent;color:inherit}
@@ -25,7 +26,7 @@ document.head.append(css);
 
 const ok = ({ data, error }) => { if (error) { alert('Erro: ' + error.message); throw error; } return data; };
 function tela(html) {
-  if (!dlg) { dlg = Object.assign(document.createElement('dialog'), { id: 'mon' }); document.body.append(dlg); }
+  if (!dlg) { dlg = Object.assign(document.createElement('dialog'), { id: 'mon' }); dlg.onclose = () => central(); document.body.append(dlg); }
   dlg.innerHTML = `<div class="row fixo"><button class="btn" data-a="lista">Monitorias</button>${gestao() ? '<button class="btn" data-a="fichas">Fichas</button><button class="btn" data-a="acomp">Acompanhamento</button><button class="btn" data-a="qual">Qualidade mensal</button><button class="btn pri" data-a="nova">+ Nova monitoria</button>' : ''}<button class="btn" data-a="x" style="margin-left:auto" aria-label="Fechar painel">✕ Fechar</button></div>${html}`;
   if (!dlg.open) dlg.showModal();
   on('[data-a=x]', () => dlg.close()); on('[data-a=lista]', abrir); on('[data-a=fichas]', fichas); on('[data-a=nova]', nova); on('[data-a=acomp]', acompanhamento); on('[data-a=qual]', () => abrirQualidade());
@@ -34,7 +35,22 @@ const on = (s, fn) => dlg.querySelectorAll(s).forEach(e => { e.onclick = () => f
 const v = id => dlg.querySelector('#' + id)?.value.trim() || '';
 
 const dt = d => d ? new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
-const quem = e => e ? e.split('@')[0] : '—';
+let pessoas = [];
+const quem = e => e ? pessoas.find(p => p.email === e)?.nome || e.split('@')[0] : '—';
+const titulo = c => c ? c[0].toUpperCase() + c.slice(1) : 'Cargo ainda não registrado';
+async function carregarPessoas() {
+  if (!gestao()) return true;
+  const { data: { session } } = await sb.auth.getSession();
+  const j = await fetch('/api/pessoas', { headers: { Authorization: `Bearer ${session.access_token}` } }).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (j) pessoas = j.pessoas;
+  return !!j;
+}
+/* <option>s das contas de gestão (ou sem cargo registrado), agrupadas por cargo. */
+function opcoes(fora) {
+  const g = {};
+  pessoas.filter(p => p.email !== fora && (!p.cargo || CARGOS_GESTAO.includes(p.cargo))).forEach(p => (g[titulo(p.cargo)] ||= []).push(p));
+  return Object.entries(g).map(([c, l]) => `<optgroup label="${h(c)}">${l.map(p => `<option value="${h(p.email)}">${h(p.nome || p.email)} — ${h(c)}</option>`).join('')}</optgroup>`).join('');
+}
 function prazo(m) {
   if (!m.prazo) return ['', 'Sem prazo'];
   const br = m.prazo.split('-').reverse().join('/');
@@ -70,6 +86,8 @@ async function central() {
   if (n !== vez) return;
   if (error) { el.innerHTML = `<p class="selo mau">Não foi possível carregar: ${h(error.message)}. Rode supabase/monitoria-v2.sql no SQL Editor.</p>`; return; }
   lista = data;
+  if (!pessoas.length) await carregarPessoas();
+  if (n !== vez) return;
   el.innerHTML = `<header class="topo"><h2>Central de monitoria</h2>${gestao() ? '<button class="btn" data-c="fichas">Fichas</button><button class="btn" data-c="acomp">Acompanhamento</button><button class="btn" data-c="qual">Qualidade mensal</button><button class="btn pri" data-c="nova">Nova monitoria</button>' : ''}<button class="btn" data-c="att">Atualizar</button></header>
   <nav class="filtros">${Object.entries(FILTROS).map(([k, [nome, f]]) => `<button data-f="${k}" class="${k === 'atraso' ? 'mau' : ''}"><b>${lista.filter(f).length}</b>${nome}</button>`).join('')}</nav>
   <input type="search" class="procura" placeholder="Operador, matrícula, ficha ou e-mail de quem enviou"><div class="fila"></div>`;
@@ -86,7 +104,7 @@ async function central() {
   pintar();
   window.pedidosAcesso?.(el);
 }
-function abrir() { if (dlg?.open) dlg.close(); return central(); }
+function abrir() { if (dlg?.open) return dlg.close(); return central(); }
 
 /* Dados da auditoria e devolutiva: ficam em respostas.x (sem coluna nova). */
 const PROVIDENCIAS = ['Manutenção na escala / Elogio', 'Feedback corretivo em sala', 'Trilha de reciclagem técnica'];
@@ -202,11 +220,12 @@ async function fichas(id) {
 
 async function nova() {
   const f = [...await carregarFichas(), SanaFichas.PADRAO];
-  const ops = new Map(lista.filter(m => m.operador_email).map(m => [m.operador_email, m]));
+  await carregarPessoas();
+  const ops = new Map([...pessoas.filter(p => p.nome).map(p => [p.email, { operador_email: p.email, operador_nome: p.nome }]), ...lista.filter(m => m.operador_email).map(m => [m.operador_email, m])]);
   tela(`<div class="form"><label>Ficha <select id="f">${f.map((x, i) => `<option value="${i}">${h(x.nome)}</option>`).join('')}</select></label>
   <label>E-mail do operador <input id="oe" type="email" list="ops"></label><datalist id="ops">${[...ops.values()].map(m => `<option value="${h(m.operador_email)}">${h(m.operador_nome)}</option>`).join('')}</datalist>
   <label>Nome do operador <input id="on"></label><label>Matrícula <input id="om"></label><label>Turno <select id="tu"><option value="">—</option><option>Alpha</option><option>Bravo</option><option>Charlie</option><option>Delta</option></select></label>
-  <label>Prazo (vazio = o da ficha) <input id="pz" type="date"></label><label>E-mail do monitor (vazio = eu) <input id="mo" type="email"></label>
+  <label>Prazo (vazio = o da ficha) <input id="pz" type="date"></label><label>Quem vai monitorar <select id="mo"><option value="">Eu mesmo</option>${opcoes(eu())}</select></label>
   <button class="btn pri" data-a="criar">Criar e avaliar</button></div>`);
   dlg.querySelector('#oe').onchange = e => { const m = ops.get(e.target.value.trim().toLowerCase()); if (m) { dlg.querySelector('#on').value = m.operador_nome; dlg.querySelector('#om').value = m.matricula || ''; } };
   on('[data-a=criar]', async b => {
@@ -271,22 +290,25 @@ async function mostrar(anexo, id) {
 
 async function ver(id, refazer) {
   const m = ok(await sb.from(T).select('*').eq('id', id).single());
+  const temContas = await carregarPessoas();
   const meu = m.responsavel === eu() && m.estagio !== FIM;
   const operador = meu && m.operador_email === eu() && m.estagio === OP;
   const contestada = meu && m.estagio === 'Contestada';
   const edita = meu && gestao() && !operador && (!contestada || refazer);
   const r = m.respostas || {};
-  tela(`<h3>${h(m.titulo)} — ${h(m.operador_nome)}</h3>${ficha(m)}<p>Nota atual: <b id="nota">${m.nota ?? '—'}</b> (média ${m.modelo.media}) ${m.nota == null ? '' : '· ' + SanaFichas.classe(+m.nota)}</p>
+  const envio = comOperador => `<div class="row envio"><label>Enviar para <select id="para"><option value="">${temContas ? 'Escolha a pessoa…' : 'Não foi possível carregar as contas'}</option>${comOperador ? `<optgroup label="Operador avaliado"><option value="${h(m.operador_email)}">${h(m.operador_nome)} — Operador avaliado</option></optgroup>` : ''}${opcoes(eu())}</select></label><button class="btn pri" data-do="enviar">Enviar</button></div>`;
+  tela(`<h3>${h(m.titulo)} — ${h(m.operador_nome)}</h3>${ficha(m)}
+  <h4>Anexos</h4><div id="anx">Carregando…</div>
+  ${edita ? '<div class="row"><input id="link" placeholder="Link de áudio ou vídeo (https://…)" size="34"><input id="arq" type="file" accept="audio/*,image/*"><button class="btn" data-a="anexar">Anexar</button></div>' : ''}
+  <p>Nota atual: <b id="nota">${m.nota ?? '—'}</b> (média ${m.modelo.media}) ${m.nota == null ? '' : '· ' + SanaFichas.classe(+m.nota)}</p>
   ${edita ? '<button class="btn" data-a="tudo">✔ Marcar tudo SIM</button>' : ''}
   <table>${SanaFichas.blocos(m.modelo.itens).map(g => `<tr><th colspan="2">${h(g.cat)}</th></tr>` + g.itens.map(i => `<tr><td>${h(i.t)} <small class="${i.elim ? 'late' : ''}">${i.elim ? 'ELIMINATÓRIA' : i.pts + ' pts'}</small>${i.desc ? `<br><small>${h(i.desc)}</small>` : ''}</td><td><select data-n="${i.n}" ${edita ? '' : 'disabled'}>${[['', '—'], ['sim', i.elim ? 'SIM (não ocorreu)' : 'SIM'], ['nao', i.elim ? 'NÃO (ocorreu: zera)' : 'NÃO'], ['na', 'N/A']].map(([a, b]) => `<option value="${a}" ${r[i.n] === a ? 'selected' : ''}>${b}</option>`).join('')}</select></td></tr>`).join('')).join('')}</table>
   <h4>Auditoria e devolutiva</h4>${campos(r.x || {}, edita)}
-  <h4>Anexos</h4><div id="anx">Carregando…</div>
-  ${edita ? '<div class="row"><input id="link" placeholder="Link de áudio ou vídeo (https://…)" size="34"><input id="arq" type="file" accept="audio/*,image/*"><button class="btn" data-a="anexar">Anexar</button></div>' : ''}
   <h4>Histórico</h4><ul class="linha">${(m.historico || []).map(x => `<li><b>${h(x.oque)}</b><small>${h(x.por)}, ${dt(x.em)}</small>${x.obs ? `<q>${h(x.obs)}</q>` : ''}${rubrica(x)}</li>`).join('')}</ul>
   ${meu ? '<textarea id="obs" rows="2" style="width:100%" placeholder="Comentário / motivo"></textarea>' : ''}<div class="row">
-  ${edita ? `<button class="btn pri" data-do="operador">Enviar ao operador</button>${m.cadeia.length ? '<button class="btn" data-do="voltar">Enviar ao Supervisor</button>' : ''}<button class="btn" data-do="salvar">Salvar rascunho</button><input id="para" type="email" placeholder="E-mail"><button class="btn" data-do="passar">Passar para monitor</button>` : ''}
+  ${edita ? envio(true) + '<small class="nota-envio">Para o operador: ele aprova ou contesta. Para a gestão: com tudo respondido vai para revisão; faltando resposta, a pessoa assume a monitoria.</small><button class="btn" data-do="salvar">Salvar rascunho</button>' : ''}
   ${operador ? '<button class="btn pri" data-do="aprovar">Aprovar</button><button class="btn" data-do="contestar">Contestar</button>' : ''}
-  ${contestada && !refazer ? `<button class="btn pri" data-do="finalizar">Manter e finalizar</button><button class="btn" data-do="refazer">Refazer</button>${m.cadeia.length ? '<button class="btn" data-do="devolver">Devolver a quem me enviou</button>' : ''}<input id="para" type="email" placeholder="E-mail da chefia"><button class="btn" data-do="escalar">Passar para a chefia</button>` : ''}
+  ${contestada && !refazer ? `<button class="btn pri" data-do="finalizar">Manter e finalizar</button><button class="btn" data-do="refazer">Refazer</button>${envio(false)}` : ''}
   ${['gerente', 'suporte', 'desenvolvedor'].includes(role) ? '<button class="btn" data-a="excluir" style="margin-left:auto;color:#dc2626">Excluir monitoria</button>' : ''}</div>`);
   const respostas = () => ({ ...Object.fromEntries([...dlg.querySelectorAll('select[data-n]')].map(s => [s.dataset.n, s.value])), x: Object.fromEntries([...dlg.querySelectorAll('[data-x]')].map(e => [e.dataset.x, e.value.trim()])) });
   if (edita) dlg.querySelectorAll('[data-n]').forEach(s => { s.onchange = () => { dlg.querySelector('#nota').textContent = calcular(m.modelo, respostas()).nota; }; });
@@ -317,33 +339,36 @@ async function ver(id, refazer) {
     b.disabled = false; dlg.querySelector('#link').value = ''; dlg.querySelector('#arq').value = ''; anexos(id);
   });
   on('[data-do]', async b => {
-    const a = b.dataset.do; if (a === 'refazer') return ver(id, true);
+    let a = b.dataset.do; if (a === 'refazer') return ver(id, true);
     const para = v('para').toLowerCase(), obs = v('obs'), cadeia = [...m.cadeia];
-    if ((a === 'passar' || a === 'escalar') && !para.includes('@')) return alert('Informe o e-mail.');
+    const rs = edita ? respostas() : null, completo = rs && m.modelo.itens.every((_, n) => rs[n]);
+    if (a === 'enviar') {
+      if (!para) return alert('Escolha para quem enviar.');
+      a = !edita ? 'devolver' : para === m.operador_email ? 'operador' : completo ? 'revisar' : 'passar';
+    }
     if (a === 'contestar' && !obs) return alert('Escreva o motivo.');
     const u = {};
     if (edita) {
-      const rs = respostas();
+      if (a === 'operador' && !completo) return alert('Responda todas as perguntas.');
       if (rs.x.dur && seg(rs.x.dur) == null) return alert('Duração no formato mm:ss, por exemplo 01:25.');
-      if ((a === 'operador' || a === 'voltar') && m.modelo.itens.some((_, n) => !rs[n])) return alert('Responda todas as perguntas.');
       // providência sugerida pela nota, se o avaliador não escolheu
-      if ((a === 'operador' || a === 'voltar') && !rs.x.providencia) {
+      if ((a === 'operador' || a === 'revisar') && !rs.x.providencia) {
         const c = calcular(m.modelo, rs), zero = m.modelo.itens.some((i, n) => i.elim && rs[n] === 'nao');
         rs.x.providencia = PROVIDENCIAS[zero ? 1 : c.nota < 75 ? 2 : c.nota < 90 ? 1 : 0];
       }
-      Object.assign(u, { respostas: rs }, m.modelo.itens.every((_, n) => rs[n]) ? calcular(m.modelo, rs) : { nota: null, aprovado: null });
+      Object.assign(u, { respostas: rs }, completo ? calcular(m.modelo, rs) : { nota: null, aprovado: null });
     }
     const [estagio, resp, oque] = {
-      salvar: [m.estagio, eu(), 'Salvou'], passar: ['Aguardando monitoria', para, 'Passou para ' + para],
-      operador: [OP, m.operador_email, 'Enviou ao operador'], voltar: ['Enviado ao Supervisor', cadeia.at(-1), 'Enviou o resultado'],
-      aprovar: [FIM, null, 'Operador aprovou'],
-      contestar: ['Contestada', cadeia.at(-1) || m.criador, 'Contestou'], devolver: ['Contestada', cadeia.at(-1), 'Devolveu a contestação'],
-      escalar: ['Contestada', para, 'Escalou para ' + para], finalizar: [FIM, null, 'Finalizou']
+      salvar: [m.estagio, eu(), 'Salvou'], passar: ['Aguardando monitoria', para, 'Passou para ' + quem(para)],
+      operador: [OP, m.operador_email, 'Enviou ao operador'], revisar: ['Enviado ao Supervisor', para, 'Enviou para revisão de ' + quem(para)],
+      aprovar: [FIM, null, 'Operador aprovou'], contestar: ['Contestada', cadeia.at(-1) || m.criador, 'Contestou'],
+      devolver: ['Contestada', para, 'Encaminhou a contestação para ' + quem(para)], finalizar: [FIM, null, 'Finalizou']
     }[a];
     let visto;
     if (a !== 'salvar' && !(visto = await assinar(oque))) return;
-    if (['passar', 'operador', 'escalar'].includes(a)) cadeia.push(eu());
-    if (['voltar', 'contestar', 'devolver'].includes(a)) cadeia.pop();
+    if (a === 'operador') cadeia.push(eu());
+    if (['passar', 'revisar', 'devolver'].includes(a)) cadeia.at(-1) === para ? cadeia.pop() : cadeia.push(eu());
+    if (a === 'contestar') cadeia.pop();
     ok(await sb.from(T).update({ ...u, estagio, responsavel: resp, cadeia, envolvidos: [...new Set([...m.envolvidos, resp].filter(Boolean))], historico: [...m.historico, { em: new Date().toISOString(), por: eu(), oque, obs, ...visto }], updated_at: new Date().toISOString() }).eq('id', id).select('id').single());
     a === 'salvar' ? ver(id) : abrir();
   });

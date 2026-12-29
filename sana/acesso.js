@@ -51,6 +51,33 @@ async function redefinir() {
 
 $('btn-redefinir').onclick = redefinir;
 
+/* Nome completo no primeiro acesso; o cargo é regravado quando muda (usado no "Enviar para"). */
+async function registrar(nome) {
+  const { data: { session } } = await sb.auth.getSession();
+  const r = await fetch('/api/pessoas', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ nome }) }).catch(() => null);
+  if (r?.ok) await sb.auth.refreshSession();
+  return !!r?.ok;
+}
+window.registrarPessoa = () => {
+  if (!user) return;
+  if (user.user_metadata?.nome_completo) { if (user.app_metadata?.cargo !== role) registrar(); return; }
+  if (document.getElementById('dlg-nome')) return;
+  const d = Object.assign(document.createElement('dialog'), { id: 'dlg-nome' });
+  d.innerHTML = `<form style="display:grid;gap:10px;min-width:260px"><b>Qual é o seu nome completo?</b><small>Aparece para a equipe no envio de monitorias.</small>
+    <input name="nome" minlength="5" maxlength="80" autocomplete="name" required><p></p><button class="btn pri">Salvar</button><button type="button" class="btn">✕ Agora não</button></form>`;
+  const f = d.firstElementChild;
+  f.querySelector('[type=button]').onclick = () => d.close(); d.onclose = () => d.remove();
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const nome = f.elements.nome.value.trim();
+    if (!nome.includes(' ')) return (f.querySelector('p').textContent = 'Informe nome e sobrenome.');
+    if (await registrar(nome)) { user = (await sb.auth.getSession()).data.session.user; d.close(); window.renderCentral?.(); }
+    else f.querySelector('p').textContent = 'Não foi possível salvar. Tente de novo.';
+  };
+  document.body.append(d); d.showModal();
+};
+window.SANAPronto.then(() => window.registrarPessoa());
+
 /* Troca de senha com confirmação; autocomplete faz o navegador atualizar a senha salva. */
 $('btn-senha').onclick = () => {
   const d = document.createElement('dialog');

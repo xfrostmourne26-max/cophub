@@ -32,6 +32,7 @@ export const TURNOS = {
   bravo: { inicio: '06:00', fim: '12:20' },
   charlie: { inicio: '12:00', fim: '18:20' },
   delta: { inicio: '18:00', fim: '00:20' },
+  administrativo: { inicio: '08:00', fim: '18:00' },
 };
 
 // ---- FALAS DA CAPI. {nome} = primeiro nome (ou apelido); {saudacao} = Bom dia / Boa tarde / Boa noite ----
@@ -59,6 +60,49 @@ export const EQUIPE = [
     sobre: 'Criou o CopHub e a Capi, faz a manutenção constante e dá suporte a todas as equipes.',
     curiosidades: ['é viciado em energético Monster, só no sabor tradicional', 'programa jogos em C#'],
     'interacao-capi': ['BOM DIA, CHEFE!', 'pausa: HORA DO MONSTER, NÃO?'],
+  },
+
+  {
+    nome: 'Jean Da Silva',
+    apelido: '',
+    email: 'jeasilva@minsait.com',
+    matricula: '',
+    admissao: '', // DD-MM-AAAA
+    aniversario: '', // DD-MM
+    turno: 'alpha',
+    equipes: ['Alpha'],
+    cargo: 'Supervisor',
+    sobre: '',
+    curiosidades: ['Jean Da Silva foi o primeiro supervisor da INDRA a eliminar completamente o consumo de Pipocas nos domínios do COPOM.'],
+    'interacao-capi': ['Jean na operação hoje? esqueça a pipoca galera da alpha.'],
+  },
+  {
+    nome: 'Gustavo Henrique Braga',
+    apelido: '',
+    email: 'gbraga@minsait.com',
+    matricula: '867890',
+    admissao: '', // DD-MM-AAAA
+    aniversario: '', // DD-MM
+    turno: 'Folgista (Delta - Alpha)',
+    equipes: ['Delta', 'Alpha'],
+    cargo: 'Supervisor',
+    sobre: '',
+    curiosidades: ['Formado em história, é Professor nas horas vagas.', 'Melhor amigo do VITOR ARKANJO.'],
+    'interacao-capi': [],
+  },
+  {
+    nome: 'Beatriz Cruz de Oliveira',
+    apelido: '',
+    email: 'boliveirac@minsait.com',
+    matricula: '',
+    admissao: '', // DD-MM-AAAA
+    aniversario: '', // DD-MM
+    turno: 'administrativo',
+    equipes: ['Alpha', 'Bravo', 'Charlie', 'Delta'],
+    cargo: 'Coordenadora',
+    sobre: '',
+    curiosidades: [],
+    'interacao-capi': [],
   },
 
   // ---- MODELO (tire o "//") ----

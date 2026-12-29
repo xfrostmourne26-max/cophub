@@ -34,7 +34,7 @@ export default async function handler(req, res) {
   }
 
   const rota = `${base}/rest/v1/SOLICITACOES_ACESSO?id=eq.${encodeURIComponent(req.body?.id || '')}`;
-  const r = await fetch(`${rota}&status=eq.pendente&select=email`, { headers: eu });
+  const r = await fetch(`${rota}&status=eq.pendente&select=email,nome`, { headers: eu });
   const [pedido] = r.ok ? await r.json() : [];
   if (!pedido) return res.status(404).json({ error: 'Pedido não encontrado ou já atendido' });
 
@@ -42,7 +42,7 @@ export default async function handler(req, res) {
   const c = await fetch(`${base}/auth/v1/admin/users`, {
     method: 'POST',
     headers: { apikey: sec, Authorization: `Bearer ${sec}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: pedido.email, password: senha, email_confirm: true })
+    body: JSON.stringify({ email: pedido.email, password: senha, email_confirm: true, user_metadata: { nome_completo: pedido.nome } })
   });
   if (!c.ok) {
     const e = await c.json().catch(() => ({}));
