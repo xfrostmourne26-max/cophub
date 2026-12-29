@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const escapeHtml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const hojeISO = () => new Date().toLocaleDateString('sv');
-const CARGOS_GESTAO = ['supervisor', 'qualidade', 'suporte', 'coordenador', 'gerente'];
+const CARGOS_GESTAO = ['supervisor', 'qualidade', 'suporte', 'coordenador', 'gerente', 'desenvolvedor'];
 const PUB = `${SB_URL}/storage/v1/object/public/naturezas/`;
 let N = [], A = new Map(), user = null, role = null, cur = null, quill = null, size = 17, sel = new Set();
 const gestor = () => CARGOS_GESTAO.includes(role);
