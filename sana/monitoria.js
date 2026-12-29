@@ -11,6 +11,13 @@ css.textContent = `#mon{width:min(960px,96vw);height:92vh;border:0;border-radius
 #mon fieldset{border:1px solid var(--line);margin:8px 0}#mon .q{display:grid;grid-template-columns:minmax(0,1fr) 76px auto auto auto;gap:4px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}#mon .q [data-k=desc]{grid-column:1/-1;font-size:12px}
 #mon .rodape{position:sticky;bottom:-16px;background:var(--paper,#fff);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;font-weight:700}
 #mon .form{display:grid;gap:8px;max-width:460px}#mon .form label{display:grid}#mon th{text-align:left;padding:14px 7px 4px}
+#mon .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}#mon .kpi{border:1px solid var(--line);border-radius:8px;padding:10px}#mon .kpi b{display:block;font-size:22px}#mon .kpi.mau b{color:#dc2626}#mon .kpis label{display:grid}
+#mon{overflow-x:hidden}#mon *{box-sizing:border-box}#mon input,#mon select,#mon textarea{min-width:0;font:inherit}
+#mon .kpis label{display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-width:0}#mon .kpis input{width:100%;margin:0}#mon fieldset{min-width:0}#mon .form textarea{width:100%;margin:0}
+#mon .hint{display:block;margin:0 0 4px 26px;color:var(--muted);font-size:12px}
+@media(max-width:600px){#mon table{display:block;overflow-x:auto}#mon fieldset{padding:6px}}
+#mon{padding-top:0}#mon .fixo{position:sticky;top:0;z-index:2;background:var(--paper,#fff);justify-content:flex-start;margin:0 0 8px;padding:12px 0 8px}
+#mon .barra{margin:6px 0}#mon .barra i{display:block;height:8px;background:#dc2626;border-radius:4px}#mon .chk{display:block}#mon .form.larga{max-width:none}
 @media(max-width:600px){#mon .q{grid-template-columns:76px 1fr auto auto}#mon .q [data-k=t]{grid-column:1/-1}}
 #mon::backdrop{background:#0007}#mon input,#mon select,#mon textarea{padding:6px;margin:3px;border:1px solid #cbd5e1;border-radius:6px;max-width:100%;background:transparent;color:inherit}
 #mon table{width:100%;border-collapse:collapse}#mon td{padding:7px;border-bottom:1px solid #8884}#mon tr[data-id]{cursor:pointer}#mon .late{color:#dc2626;font-weight:700}#mon .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}`;
@@ -19,9 +26,9 @@ document.head.append(css);
 const ok = ({ data, error }) => { if (error) { alert('Erro: ' + error.message); throw error; } return data; };
 function tela(html) {
   if (!dlg) { dlg = Object.assign(document.createElement('dialog'), { id: 'mon' }); document.body.append(dlg); }
-  dlg.innerHTML = `<div class="row"><button class="btn" data-a="lista">Monitorias</button>${gestao() ? '<button class="btn" data-a="fichas">Fichas</button><button class="btn pri" data-a="nova">+ Nova monitoria</button>' : ''}<button class="btn" data-a="x" style="margin-left:auto">Fechar</button></div>${html}`;
+  dlg.innerHTML = `<div class="row fixo"><button class="btn" data-a="lista">Monitorias</button>${gestao() ? '<button class="btn" data-a="fichas">Fichas</button><button class="btn" data-a="acomp">Acompanhamento</button><button class="btn" data-a="qual">Qualidade mensal</button><button class="btn pri" data-a="nova">+ Nova monitoria</button>' : ''}<button class="btn" data-a="x" style="margin-left:auto" aria-label="Fechar painel">✕ Fechar</button></div>${html}`;
   if (!dlg.open) dlg.showModal();
-  on('[data-a=x]', () => dlg.close()); on('[data-a=lista]', abrir); on('[data-a=fichas]', fichas); on('[data-a=nova]', nova);
+  on('[data-a=x]', () => dlg.close()); on('[data-a=lista]', abrir); on('[data-a=fichas]', fichas); on('[data-a=nova]', nova); on('[data-a=acomp]', acompanhamento); on('[data-a=qual]', () => abrirQualidade());
 }
 const on = (s, fn) => dlg.querySelectorAll(s).forEach(e => { e.onclick = () => fn(e); });
 const v = id => dlg.querySelector('#' + id)?.value.trim() || '';
@@ -63,7 +70,7 @@ async function central() {
   if (n !== vez) return;
   if (error) { el.innerHTML = `<p class="selo mau">Não foi possível carregar: ${h(error.message)}. Rode supabase/monitoria-v2.sql no SQL Editor.</p>`; return; }
   lista = data;
-  el.innerHTML = `<header class="topo"><h2>Central de monitoria</h2>${gestao() ? '<button class="btn" data-c="fichas">Fichas</button><button class="btn pri" data-c="nova">Nova monitoria</button>' : ''}<button class="btn" data-c="att">Atualizar</button></header>
+  el.innerHTML = `<header class="topo"><h2>Central de monitoria</h2>${gestao() ? '<button class="btn" data-c="fichas">Fichas</button><button class="btn" data-c="acomp">Acompanhamento</button><button class="btn" data-c="qual">Qualidade mensal</button><button class="btn pri" data-c="nova">Nova monitoria</button>' : ''}<button class="btn" data-c="att">Atualizar</button></header>
   <nav class="filtros">${Object.entries(FILTROS).map(([k, [nome, f]]) => `<button data-f="${k}" class="${k === 'atraso' ? 'mau' : ''}"><b>${lista.filter(f).length}</b>${nome}</button>`).join('')}</nav>
   <input type="search" class="procura" placeholder="Operador, matrícula, ficha ou e-mail de quem enviou"><div class="fila"></div>`;
   const pintar = () => {
@@ -75,11 +82,69 @@ async function central() {
   el.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => { filtro = b.dataset.f; pintar(); }; });
   const q = el.querySelector('.procura'); q.value = termo; q.oninput = () => { termo = q.value; pintar(); };
   el.querySelector('[data-c=att]').onclick = central;
-  if (gestao()) { el.querySelector('[data-c=fichas]').onclick = fichas; el.querySelector('[data-c=nova]').onclick = nova; }
+  if (gestao()) { el.querySelector('[data-c=fichas]').onclick = fichas; el.querySelector('[data-c=nova]').onclick = nova; el.querySelector('[data-c=acomp]').onclick = acompanhamento; el.querySelector('[data-c=qual]').onclick = () => abrirQualidade(); }
   pintar();
   window.pedidosAcesso?.(el);
 }
 function abrir() { if (dlg?.open) dlg.close(); return central(); }
+
+/* Dados da auditoria e devolutiva: ficam em respostas.x (sem coluna nova). */
+const PROVIDENCIAS = ['Manutenção na escala / Elogio', 'Feedback corretivo em sala', 'Trilha de reciclagem técnica'];
+const CAMPOS = [['rua', 'Rua ausente no SADE (se houver)'], ['protocolo', 'Protocolo CAD'], ['turno', 'Turno', ['Alpha', 'Bravo', 'Charlie', 'Delta']], ['data', 'Data da ligação', 'date'], ['dur', 'Duração (mm:ss)'], ['periodo', 'Período', ['Dia útil', 'Fim de semana / Pico']], ['tipo', 'Tipo', ['Áudio retrospectivo', 'Tempo real (escuta ativa)']], ['fortes', 'Pontos fortes e não conformidades', 'area'], ['acao', 'Ação corretiva acordada', 'area'], ['providencia', 'Providência gerencial', PROVIDENCIAS]];
+const campos = (x, edita) => `<div class="form">${CAMPOS.map(([k, nome, t]) => {
+  const a = `data-x="${k}" ${edita ? '' : 'disabled'}`, val = h(x[k] || '');
+  return `<label>${nome}${Array.isArray(t) ? `<select ${a}><option value="">—</option>${t.map(o => `<option ${x[k] === o ? 'selected' : ''}>${o}</option>`).join('')}</select>` : t === 'area' ? `<textarea rows="3" ${a}>${val}</textarea>` : `<input type="${t || 'text'}" value="${val}" ${a}>`}</label>`;
+}).join('')}</div>`;
+
+const seg = d => { const m = /^(\d+):([0-5]?\d)$/.exec(d || ''); return m ? +m[1] * 60 + +m[2] : null; };
+const mmss = s => `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
+const media = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : null;
+
+/* Impressão: troca os campos pelos valores e acrescenta as assinaturas. */
+function imprimir(box, assinaturas) {
+  const w = window.open('', '_blank'); if (!w) return alert('Permita pop-ups para imprimir.');
+  const c = box.cloneNode(true), orig = box.querySelectorAll('input,textarea,select');
+  c.querySelectorAll('input,textarea,select').forEach((e, i) => e.replaceWith(Object.assign(document.createElement('div'), { textContent: e.type === 'checkbox' ? (orig[i].checked ? '☑' : '☐') : orig[i].value || '—', className: e.type === 'checkbox' ? 'x' : 'v' })));
+  c.querySelectorAll('button').forEach(e => e.remove());
+  w.document.write(`<meta charset="utf-8"><title>Qualidade 190</title><style>body{font:12px sans-serif;margin:24px}table{width:100%;border-collapse:collapse;margin:8px 0}td,th{border:1px solid #999;padding:4px;text-align:left}.x{display:inline;margin-right:6px}.v{white-space:pre-wrap;border-bottom:1px solid #999;margin-bottom:6px}label{display:block;margin:3px 0}.kpis{display:flex;flex-wrap:wrap;gap:10px}.kpi{border:1px solid #999;padding:6px}.kpi b{display:block;font-size:18px}.barra i{display:none}</style>${c.innerHTML}${assinaturas.map(a => `<p style="margin-top:44px">______________________________<br>${a}</p>`).join('')}`);
+  w.document.close(); w.focus(); w.print();
+}
+
+/* Ficha de Acompanhamento Individual: consolida as monitorias do operador no mês. */
+async function acompanhamento(email, mesIni) {
+  const ops = new Map(lista.filter(m => m.operador_email).map(m => [m.operador_email, m.operador_nome]));
+  tela(`<div class="row"><select id="op">${[...ops].map(([e, n]) => `<option value="${h(e)}">${h(n)}</option>`).join('')}</select><input id="mes" type="month" value="${typeof mesIni === 'string' ? mesIni : hojeISO().slice(0, 7)}"><button class="btn" data-a="imprimir">Imprimir / PDF</button></div><div id="rel"></div>`);
+  const box = dlg.querySelector('#rel');
+  if (typeof email === 'string') dlg.querySelector('#op').value = email;
+  let pedido = 0;
+  const gerar = async () => {
+    const n = ++pedido; box.textContent = 'Carregando…';
+    const todas = ok(await sb.from(T).select('id,matricula,nota,modelo,respostas,criado_em').eq('operador_email', v('op')).order('criado_em', { ascending: false }).limit(200));
+    if (n !== pedido) return;
+    const l = todas.map(m => ({ ...m, x: m.respostas?.x || {} })).map(m => ({ ...m, dia: m.x.data || new Date(m.criado_em).toLocaleDateString('sv') })).filter(m => m.nota != null && m.dia.startsWith(v('mes')));
+    if (!l.length) return (box.innerHTML = '<p>Nenhuma monitoria avaliada neste mês.</p>');
+    const geral = Math.round(media(l.map(m => +m.nota)) * 10) / 10, tempos = l.map(m => seg(m.x.dur)).filter(s => s != null);
+    const zeros = [], soma = {};
+    l.forEach(m => m.modelo.itens.forEach((i, k) => {
+      const r = m.respostas[k];
+      if (i.elim) { if (r === 'nao') zeros.push(`${i.t} (${m.x.protocolo || m.dia})`); return; }
+      if (r !== 'sim' && r !== 'nao') return;
+      const s = soma[i.cat || 'Geral'] ||= [0, 0]; s[1] += i.pts; if (r === 'sim') s[0] += i.pts;
+    }));
+    const juntar = k => l.filter(m => m.x[k]).map(m => `<li>${h(m.x[k])}</li>`).join('') || '<li>—</li>';
+    box.innerHTML = `<h3>Ficha de Acompanhamento Individual — ${h(ops.get(v('op')))}</h3>
+      <p>Matrícula: ${h(l[0].matricula || '—')} · Período: ${v('mes').split('-').reverse().join('/')} · Auditorias: ${l.length}</p>
+      <p><b>Média: ${geral} / 100</b> (${SanaFichas.classe(geral)}) · TMA: ${tempos.length ? mmss(Math.round(media(tempos))) : '—'}</p>
+      <p><b>Tolerância zero:</b> ${zeros.length ? h(zeros.join('; ')) : 'Nenhuma'}</p>
+      <table><tr><th>Bloco</th><th>Aproveitamento</th></tr>${Object.entries(soma).map(([c, [a, b]]) => `<tr><td>${h(c)}</td><td>${b ? Math.round(a / b * 100) + '%' : '—'}</td></tr>`).join('')}</table>
+      <table><tr><th>Data</th><th>Protocolo</th><th>Duração</th><th>Nota</th><th>Providência</th><th></th></tr>${l.map(m => `<tr><td>${m.dia.split('-').reverse().join('/')}</td><td>${h(m.x.protocolo || '—')}</td><td>${h(m.x.dur || '—')}</td><td>${m.nota}</td><td>${h(m.x.providencia || '—')}</td><td><button class="btn" data-ver="${m.id}">Abrir</button></td></tr>`).join('')}</table>
+      <h4>Pontos observados</h4><ul>${juntar('fortes')}</ul><h4>Ações corretivas acordadas</h4><ul>${juntar('acao')}</ul>`;
+    on('[data-ver]', b => ver(b.dataset.ver));
+  };
+  dlg.querySelector('#op').onchange = dlg.querySelector('#mes').onchange = gerar;
+  on('[data-a=imprimir]', () => imprimir(box, ['Supervisor / Auditor de Qualidade', 'Ciente do operador (data: ___/___/____)']));
+  if (ops.size) gerar(); else box.innerHTML = '<p>Ainda não há monitorias.</p>';
+}
 
 /* Fichas e criação de monitoria (montador em fichas.js). */
 const carregarFichas = async () => ok(await sb.from(M).select('*').order('nome'));
@@ -108,7 +173,7 @@ async function nova() {
   const ops = new Map(lista.filter(m => m.operador_email).map(m => [m.operador_email, m]));
   tela(`<div class="form"><label>Ficha <select id="f">${f.map((x, i) => `<option value="${i}">${h(x.nome)}</option>`).join('')}</select></label>
   <label>E-mail do operador <input id="oe" type="email" list="ops"></label><datalist id="ops">${[...ops.values()].map(m => `<option value="${h(m.operador_email)}">${h(m.operador_nome)}</option>`).join('')}</datalist>
-  <label>Nome do operador <input id="on"></label><label>Matrícula <input id="om"></label>
+  <label>Nome do operador <input id="on"></label><label>Matrícula <input id="om"></label><label>Turno <select id="tu"><option value="">—</option><option>Alpha</option><option>Bravo</option><option>Charlie</option><option>Delta</option></select></label>
   <label>Prazo (vazio = o da ficha) <input id="pz" type="date"></label><label>E-mail do monitor (vazio = eu) <input id="mo" type="email"></label>
   <button class="btn pri" data-a="criar">Criar e avaliar</button></div>`);
   dlg.querySelector('#oe').onchange = e => { const m = ops.get(e.target.value.trim().toLowerCase()); if (m) { dlg.querySelector('#on').value = m.operador_nome; dlg.querySelector('#om').value = m.matricula || ''; } };
@@ -117,7 +182,7 @@ async function nova() {
     if (!v('on') || !oe.includes('@')) return alert('Informe nome e e-mail do operador.');
     const d = new Date(); d.setDate(d.getDate() + (x.validade_dias || 0));
     b.disabled = true;
-    const m = ok(await sb.from(T).insert({ titulo: x.nome, modelo: { media: x.media, itens: x.itens }, operador_nome: v('on'), operador_email: oe, matricula: v('om'), criador: eu(), responsavel: mo, cadeia: mo === eu() ? [] : [eu()], envolvidos: [...new Set([eu(), mo])], estagio: 'Aguardando monitoria', prazo: v('pz') || (x.validade_dias ? d.toLocaleDateString('sv') : null), historico: [{ em: new Date().toISOString(), por: eu(), oque: 'Criou' }] }).select('id').single());
+    const m = ok(await sb.from(T).insert({ titulo: x.nome, modelo: { media: x.media, itens: x.itens }, operador_nome: v('on'), operador_email: oe, matricula: v('om'), respostas: { x: { turno: v('tu') } }, criador: eu(), responsavel: mo, cadeia: mo === eu() ? [] : [eu()], envolvidos: [...new Set([eu(), mo])], estagio: 'Aguardando monitoria', prazo: v('pz') || (x.validade_dias ? d.toLocaleDateString('sv') : null), historico: [{ em: new Date().toISOString(), por: eu(), oque: 'Criou' }] }).select('id').single());
     ver(m.id);
   });
 }
@@ -164,7 +229,8 @@ async function mostrar(anexo, id) {
   const midia = j.tipo === 'imagem' ? `<img src="${local}" draggable="false" style="max-width:80vw;max-height:70vh">`
     : j.tipo === 'audio' ? `<audio src="${local}" controls controlslist="nodownload noplaybackrate" autoplay></audio>`
     : `<a href="${h(j.url)}" target="_blank" rel="noopener noreferrer">Abrir o áudio/vídeo</a>`;
-  d.innerHTML = `<p><small>Uso restrito · ${h(eu())} · ${new Date().toLocaleString('pt-BR')}</small></p>${midia}<p><button class="btn">Fechar</button></p>`;
+  d.innerHTML = `<p><small>Uso restrito · ${h(eu())} · ${new Date().toLocaleString('pt-BR')}</small></p>${midia}`;
+  d.insertAdjacentHTML('afterbegin', '<p style="position:sticky;top:0;text-align:right;margin:0"><button class="btn">✕ Fechar</button></p>');
   d.oncontextmenu = e => e.preventDefault();
   d.onclose = () => { if (local) URL.revokeObjectURL(local); d.remove(); anexos(id); };
   d.querySelector('button').onclick = () => d.close();
@@ -178,20 +244,31 @@ async function ver(id, refazer) {
   const contestada = meu && m.estagio === 'Contestada';
   const edita = meu && gestao() && !operador && (!contestada || refazer);
   const r = m.respostas || {};
-  tela(`<h3>${h(m.titulo)} — ${h(m.operador_nome)}</h3>${ficha(m)}<p>Nota atual: <b id="nota">${m.nota ?? '—'}</b> (média ${m.modelo.media})</p>
-  ${edita ? '<button class="btn" data-a="tudo">Marcar vazias como "Sim"</button>' : ''}
-  <table>${SanaFichas.blocos(m.modelo.itens).map(g => `<tr><th colspan="2">${h(g.cat)}</th></tr>` + g.itens.map(i => `<tr><td>${h(i.t)} <small class="${i.elim ? 'late' : ''}">${i.elim ? 'ELIMINATÓRIA' : i.pts + ' pts'}</small>${i.desc ? `<br><small>${h(i.desc)}</small>` : ''}</td><td><select data-n="${i.n}" ${edita ? '' : 'disabled'}>${[['', '—'], ['sim', i.elim ? 'Não ocorreu' : 'Sim'], ['nao', i.elim ? 'OCORREU (zera)' : 'Não'], ['na', 'N/A']].map(([a, b]) => `<option value="${a}" ${r[i.n] === a ? 'selected' : ''}>${b}</option>`).join('')}</select></td></tr>`).join('')).join('')}</table>
+  tela(`<h3>${h(m.titulo)} — ${h(m.operador_nome)}</h3>${ficha(m)}<p>Nota atual: <b id="nota">${m.nota ?? '—'}</b> (média ${m.modelo.media}) ${m.nota == null ? '' : '· ' + SanaFichas.classe(+m.nota)}</p>
+  ${edita ? '<button class="btn" data-a="tudo">Marcar vazias como "Atende"</button>' : ''}
+  <table>${SanaFichas.blocos(m.modelo.itens).map(g => `<tr><th colspan="2">${h(g.cat)}</th></tr>` + g.itens.map(i => `<tr><td>${h(i.t)} <small class="${i.elim ? 'late' : ''}">${i.elim ? 'ELIMINATÓRIA' : i.pts + ' pts'}</small>${i.desc ? `<br><small>${h(i.desc)}</small>` : ''}</td><td><select data-n="${i.n}" ${edita ? '' : 'disabled'}>${[['', '—'], ['sim', i.elim ? 'Não ocorreu' : 'Atende'], ['nao', i.elim ? 'OCORREU (zera)' : 'Não atende'], ['na', 'N/A']].map(([a, b]) => `<option value="${a}" ${r[i.n] === a ? 'selected' : ''}>${b}</option>`).join('')}</select></td></tr>`).join('')).join('')}</table>
+  <h4>Auditoria e devolutiva</h4>${campos(r.x || {}, edita)}
   <h4>Anexos</h4><div id="anx">Carregando…</div>
   ${edita ? '<div class="row"><input id="link" placeholder="Link de áudio ou vídeo (https://…)" size="34"><input id="arq" type="file" accept="audio/*,image/*"><button class="btn" data-a="anexar">Anexar</button></div>' : ''}
   <h4>Histórico</h4><ul class="linha">${(m.historico || []).map(x => `<li><b>${h(x.oque)}</b><small>${h(x.por)}, ${dt(x.em)}</small>${x.obs ? `<q>${h(x.obs)}</q>` : ''}</li>`).join('')}</ul>
   ${meu ? '<textarea id="obs" rows="2" style="width:100%" placeholder="Comentário / motivo"></textarea>' : ''}<div class="row">
   ${edita ? `<button class="btn pri" data-do="operador">Enviar ao operador</button>${m.cadeia.length ? '<button class="btn" data-do="voltar">Enviar ao Supervisor</button>' : ''}<button class="btn" data-do="salvar">Salvar rascunho</button><input id="para" type="email" placeholder="E-mail"><button class="btn" data-do="passar">Passar para monitor</button>` : ''}
   ${operador ? '<button class="btn pri" data-do="aprovar">Aprovar</button><button class="btn" data-do="desaprovar">Desaprovar</button><button class="btn" data-do="contestar">Contestar</button>' : ''}
-  ${contestada && !refazer ? `<button class="btn pri" data-do="finalizar">Manter e finalizar</button><button class="btn" data-do="refazer">Refazer</button>${m.cadeia.length ? '<button class="btn" data-do="devolver">Devolver a quem me enviou</button>' : ''}<input id="para" type="email" placeholder="E-mail da chefia"><button class="btn" data-do="escalar">Passar para a chefia</button>` : ''}</div>`);
-  const respostas = () => Object.fromEntries([...dlg.querySelectorAll('[data-n]')].map(s => [s.dataset.n, s.value]));
+  ${contestada && !refazer ? `<button class="btn pri" data-do="finalizar">Manter e finalizar</button><button class="btn" data-do="refazer">Refazer</button>${m.cadeia.length ? '<button class="btn" data-do="devolver">Devolver a quem me enviou</button>' : ''}<input id="para" type="email" placeholder="E-mail da chefia"><button class="btn" data-do="escalar">Passar para a chefia</button>` : ''}
+  ${['gerente', 'suporte', 'desenvolvedor'].includes(role) ? '<button class="btn" data-a="excluir" style="margin-left:auto;color:#dc2626">Excluir monitoria</button>' : ''}</div>`);
+  const respostas = () => ({ ...Object.fromEntries([...dlg.querySelectorAll('select[data-n]')].map(s => [s.dataset.n, s.value])), x: Object.fromEntries([...dlg.querySelectorAll('[data-x]')].map(e => [e.dataset.x, e.value.trim()])) });
   if (edita) dlg.querySelectorAll('[data-n]').forEach(s => { s.onchange = () => { dlg.querySelector('#nota').textContent = calcular(m.modelo, respostas()).nota; }; });
   anexos(id);
   on('[data-a=tudo]', () => { dlg.querySelectorAll('[data-n]').forEach(s => { if (!s.value) s.value = 'sim'; }); dlg.querySelector('#nota').textContent = calcular(m.modelo, respostas()).nota; });
+  on('[data-a=excluir]', async b => {
+    if (!confirm(`Excluir de vez a monitoria de ${m.operador_nome}? Anexos e histórico também serão apagados.`)) return;
+    b.disabled = true;
+    const { data: { session } } = await sb.auth.getSession();
+    const resp = await fetch('/api/monitoria', { method: 'DELETE', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ id }) });
+    const j = await resp.json().catch(() => ({ error: 'Resposta inválida do servidor' }));
+    if (!resp.ok) { b.disabled = false; return alert(j.error); }
+    abrir();
+  });
   on('[data-a=anexar]', async b => {
     const link = v('link'), file = dlg.querySelector('#arq').files[0];
     b.disabled = true;
@@ -213,7 +290,13 @@ async function ver(id, refazer) {
     const u = {};
     if (edita) {
       const rs = respostas();
+      if (rs.x.dur && seg(rs.x.dur) == null) return alert('Duração no formato mm:ss, por exemplo 01:25.');
       if ((a === 'operador' || a === 'voltar') && m.modelo.itens.some((_, n) => !rs[n])) return alert('Responda todas as perguntas.');
+      // providência sugerida pela nota, se o avaliador não escolheu
+      if ((a === 'operador' || a === 'voltar') && !rs.x.providencia) {
+        const c = calcular(m.modelo, rs), zero = m.modelo.itens.some((i, n) => i.elim && rs[n] === 'nao');
+        rs.x.providencia = PROVIDENCIAS[zero ? 1 : c.nota < 75 ? 2 : c.nota < 90 ? 1 : 0];
+      }
       Object.assign(u, { respostas: rs }, m.modelo.itens.every((_, n) => rs[n]) ? calcular(m.modelo, rs) : { nota: null, aprovado: null });
     }
     const [estagio, resp, oque] = {
@@ -230,6 +313,7 @@ async function ver(id, refazer) {
   });
 }
 
+window.SanaMon = { acompanhamento, tela: html => { tela(html); return dlg; }, on, ver, seg, mmss, media, imprimir };
 window.renderCentral = central; window.abrirCentralFichas = abrir;
 central();
 })();

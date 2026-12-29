@@ -39,11 +39,38 @@ window.pedidosAcesso = async el => {
   }; });
 };
 
-$('btn-senha').onclick = async () => {
-  const nova = prompt('Nova senha (mínimo 8 caracteres):');
-  if (nova === null) return;
-  if (nova.length < 8) return alert('Use pelo menos 8 caracteres.');
-  const { error } = await sb.auth.updateUser({ password: nova });
-  alert(error ? error.message : 'Senha alterada.');
+async function redefinir() {
+  const email = prompt('E-mail da conta que terá a senha redefinida (confirme a identidade da pessoa antes):')?.trim();
+  if (!email) return;
+  const { data: { session } } = await sb.auth.getSession();
+  const r = await fetch('/api/conta', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ redefinir: email }) });
+  const j = await r.json().catch(() => ({ error: 'Resposta inválida do servidor' }));
+  if (!r.ok) return alert(j.error);
+  prompt(`Nova senha provisória de ${j.email}. Copie e envie à pessoa:`, j.senha);
+}
+
+$('btn-redefinir').onclick = redefinir;
+
+/* Troca de senha com confirmação; autocomplete faz o navegador atualizar a senha salva. */
+$('btn-senha').onclick = () => {
+  const d = document.createElement('dialog');
+  d.innerHTML = `<form style="display:grid;gap:10px;min-width:260px"><b>Trocar senha</b>
+    <input type="email" autocomplete="username" value="${escapeHtml(user.email)}" readonly>
+    <input type="password" name="a" autocomplete="new-password" placeholder="Nova senha (mín. 8)" minlength="8" required>
+    <input type="password" name="b" autocomplete="new-password" placeholder="Repita a nova senha" required>
+    <label><input type="checkbox" name="ver"> Mostrar senha</label><p name="msg"></p>
+    <button class="btn pri">Salvar</button><button type="button" class="btn" name="x">Cancelar</button></form>`;
+  const f = d.firstElementChild, { a, b, ver, x } = f.elements, msg = f.querySelector('[name=msg]');
+  ver.onchange = () => { a.type = b.type = ver.checked ? 'text' : 'password'; };
+  x.onclick = () => d.close(); d.onclose = () => d.remove();
+  f.onsubmit = async e => {
+    e.preventDefault();
+    if (a.value !== b.value) return (msg.textContent = 'As duas senhas estão diferentes.');
+    if (a.value !== a.value.trim()) return (msg.textContent = 'Não use espaço no começo ou no fim.');
+    const { error } = await sb.auth.updateUser({ password: a.value });
+    if (error) return (msg.textContent = 'Não foi possível trocar: ' + error.message);
+    alert('Senha alterada. Use a nova no próximo acesso.'); d.close();
+  };
+  document.body.append(d); d.showModal();
 };
 })();

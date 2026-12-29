@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/shared/header.css">
   <link rel="stylesheet" href="/shared/footer.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="/sana/style.css?v=9">
+  <link rel="stylesheet" href="/sana/style.css?v=15">
   <link rel="icon" type="image/png" href="/favicon.png">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
@@ -32,6 +32,7 @@
     <button type="button" class="btn pri" id="btn-entrar">Entrar</button>
     <button type="button" class="btn hidden" id="btn-sair">Sair</button>
     <button type="button" class="btn hidden" id="btn-senha">Trocar senha</button>
+    <button type="button" class="btn hidden" id="btn-redefinir">Redefinir senha</button>
     <span id="status" class="chip">Conectando...</span>
   </div>
 </div>
@@ -57,7 +58,7 @@
 </div>
 <div id="modal-acesso" class="modal hidden"><div>
   <div class="modal-head"><h3>Entrar no SANA</h3><button type="button" class="btn btn-xs" data-fechar>✕</button></div>
-  <form id="form-acesso" class="modal-form"><input type="email" id="a-email" placeholder="E-mail" required><input type="password" id="a-senha" placeholder="Senha" required><p id="a-msg"></p><button class="btn pri" id="a-ok">Entrar</button><button type="button" class="btn" id="btn-pedir">Não tenho conta: pedir acesso</button></form>
+  <form id="form-acesso" class="modal-form"><input type="email" id="a-email" placeholder="E-mail" autocomplete="username" required><input type="password" id="a-senha" placeholder="Senha" autocomplete="current-password" required><label><input type="checkbox" onchange="document.getElementById('a-senha').type=this.checked?'text':'password'" style="width:auto"> Mostrar senha</label><p id="a-msg"></p><button class="btn pri" id="a-ok">Entrar</button><button type="button" class="btn" id="btn-pedir">Não tenho conta: pedir acesso</button></form>
   <form id="form-pedido" class="modal-form hidden"><input id="p-nome" placeholder="Nome completo" minlength="3" maxlength="80" required><input type="email" id="p-email" placeholder="E-mail" maxlength="120" required><input id="p-mat" placeholder="Matrícula" maxlength="30"><p id="p-msg"></p><button class="btn pri" id="p-enviar">Pedir acesso</button><button type="button" class="btn" id="btn-voltar">Já tenho conta</button></form>
 </div></div>
 <div id="modal-vinc" class="modal hidden"><div>
@@ -85,9 +86,10 @@
 </script>
 <div id="app-footer"></div>
 <script src="/sana/config.js?v=7"></script>
-<script src="/sana/app.js?v=10"></script>
-<script src="/sana/acesso.js?v=9"></script>
-<script src="/sana/fichas.js?v=10"></script>
-<script src="/sana/monitoria.js?v=10"></script>
+<script src="/sana/app.js?v=15"></script>
+<script src="/sana/acesso.js?v=15"></script>
+<script src="/sana/fichas.js?v=11"></script>
+<script src="/sana/monitoria.js?v=16"></script>
+<script src="/sana/qualidade.js?v=13"></script>
 </body>
 </html>

@@ -178,3 +178,6 @@ body .wrap.central{flex:1 0 auto;width:100%;box-sizing:border-box;max-width:1400
 .linha{list-style:none;padding:0}.linha li{border-left:2px solid var(--line);padding:0 0 10px 12px}.linha small,.linha q{display:block;color:var(--muted)}
 .entrar{text-align:center;padding:12vh 20px;background:var(--paper);border:1px solid var(--line)}
 @media(max-width:860px){body .wrap.central{grid-template-columns:1fr;padding:12px}.lateral{position:static;transform:none;width:auto;border:0;padding:0}}
+
+/* cabeçalho do modal (com o X) sempre visível */
+.modal>div{padding-top:0}.modal-head{position:sticky;top:0;z-index:2;background:var(--paper);padding:14px 0 6px}

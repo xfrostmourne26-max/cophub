@@ -110,6 +110,7 @@ function permissoes() {
   $('btn-entrar').classList.toggle('hidden', !!user);
   $('btn-sair').classList.toggle('hidden', !user);
   $('btn-senha').classList.toggle('hidden', !user);
+  $('btn-redefinir').classList.toggle('hidden', !['gerente', 'suporte', 'desenvolvedor'].includes(role));
   $('btn-monitorias').classList.toggle('hidden', !user);
 }
 
@@ -220,8 +221,12 @@ async function sessao() {
 }
 $('form-acesso').onsubmit = async e => {
   e.preventDefault();
-  const { error } = await sb.auth.signInWithPassword({ email: $('a-email').value.trim(), password: $('a-senha').value });
-  if (error) return ($('a-msg').textContent = 'E-mail ou senha inválidos.');
+  const email = $('a-email').value.trim().toLowerCase(), senha = $('a-senha').value;
+  let { error } = await sb.auth.signInWithPassword({ email, password: senha });
+  // senha copiada de conversa costuma vir com espaço sobrando
+  if (error?.code === 'invalid_credentials' && senha !== senha.trim()) ({ error } = await sb.auth.signInWithPassword({ email, password: senha.trim() }));
+  if (error) return ($('a-msg').textContent = error.code === 'invalid_credentials' ? 'E-mail ou senha incorretos. Esqueceu? Peça à coordenação para redefinir.'
+    : error.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos.' : 'Não foi possível entrar: ' + error.message);
   $('modal-acesso').classList.add('hidden'); sessao();
 };
 $('btn-entrar').onclick = exigirLogin;

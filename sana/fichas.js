@@ -1,15 +1,34 @@
 /* Montador de fichas de monitoria e modelo padrão. Itens: { cat, t, pts, elim, desc }. */
 (() => {
 const h = escapeHtml;
+/* Manual Integrado de Qualidade 190, Fase 3. */
 const bloco = (cat, ...l) => l.map(([t, pts, desc]) => ({ cat, t, pts, desc }));
-const elim = (...l) => l.map(t => ({ cat: 'Eliminatórias', t, pts: 0, elim: true }));
-const PADRAO = { nome: 'Modelo: Atendimento 190', media: 70, validade_dias: 7, itens: [
-  ...bloco('Abertura', ['Atendeu com a saudação padrão', 5], ['Demonstrou prontidão, sem deixar o solicitante esperando', 5]),
-  ...bloco('Coleta de dados', ['Confirmou o endereço completo', 15, 'Rua, número, bairro e município'], ['Pediu ponto de referência', 5], ['Registrou nome e telefone do solicitante', 5, 'Respeitar pedido de anonimato'], ['Fez as perguntas necessárias para entender o fato', 15, 'O que, quando, envolvidos, armas e feridos']),
-  ...bloco('Registro', ['Classificou a natureza corretamente', 15], ['Descrição clara, objetiva e sem informação desnecessária', 10], ['Português e padrão de digitação corretos', 5]),
-  ...bloco('Postura e encerramento', ['Manteve cordialidade e controle da ligação', 10], ['Orientou o solicitante ou transferiu para o órgão correto', 5], ['Encerrou com o script padrão', 5]),
-  ...elim('Tratou o solicitante com grosseria ou deboche', 'Desligou antes de concluir o atendimento', 'Deixou de registrar ocorrência que deveria ser gerada', 'Não tratou como prioridade um caso prioritário', 'Passou informação sigilosa')
+const elim = (...l) => l.map(([t, desc]) => ({ cat: 'Tolerância zero', t, desc, pts: 0, elim: true }));
+const PADRAO = { nome: 'Monitoria 190 (Manual de Qualidade)', media: 75, validade_dias: 7, itens: [
+  ...bloco('Bloco 1: Abertura e identificação',
+    ['1.1 Prontidão e abertura', 5, 'Atendeu em até 3–5s, usou a fraseologia padrão ("Polícia Militar, emergência...") e direcionou com clareza'],
+    ['1.2 Identificação', 5, 'Identificou de imediato a natureza (e se está em andamento) e iniciou o registro']),
+  ...bloco('Bloco 2: Coleta de dados, risco e complementos',
+    ['2.1 Localização completa', 15, 'Endereço, bairro, telefone e referência. Fora do SADE: regra dos 20s (cruzamento ou mapa auxiliar)'],
+    ['2.2 Fato e vítimas', 8, 'Registrou a dinâmica, as vítimas e o estado de saúde'],
+    ['2.3 Verificação de autor', 7, 'Se está no local ou rota de fuga, características, vestimentas e veículos'],
+    ['2.4 Análise de risco', 10, 'Armas, disparos, reféns; avaliou a urgência e demonstrou prontidão'],
+    ['2.5 Coleta complementar', 5, 'Informações relevantes, sem excessos investigativos']),
+  ...bloco('Bloco 3: Comunicação, empatia e gestão da ligação',
+    ['3.1 Comunicação profissional', 9, 'Clara, dicção nítida e respeitosa, sem ironia, rispidez ou elevação de voz'],
+    ['3.2 Empatia e controle', 9, 'Contenção verbal no pânico e corte firme e educado de conversas desnecessárias'],
+    ['3.3 Gestão do tempo', 7, 'Informou pausas, manteve orientação e respeitou a meta de 60s']),
+  ...bloco('Bloco 4: Sistema e encerramento',
+    ['4.1 Fluxo no sistema', 12, 'Seguiu o POP, digitou junto no CAD/SADE com clareza e classificou a prioridade'],
+    ['4.2 Encerramento técnico', 8, 'Confirmou o endereço, orientou sobre segurança e liberou a linha com agilidade']),
+  ...elim(['Erro geográfico fatal', 'Endereço ou bairro errado, inviabilizando a viatura'],
+    ['Descortesia grave', 'Ironia, grosseria, insulto ou discussão'],
+    ['Omissão de risco vital', 'Não perguntou sobre armas ou feridos graves'],
+    ['Desconexão proposital', 'Desligou antes de concluir o protocolo'],
+    ['Classificação incorreta', 'Tratou emergência grave como fato simples'],
+    ['Omissão administrativa', 'Recusou registro legítimo por julgamento'])
 ] };
+const classe = n => n >= 90 ? 'Excelente (Padrão Ouro)' : n >= 75 ? 'Adequado' : 'Abaixo do padrão';
 
 /* Agrupa itens por bloco mantendo o índice original (as respostas são salvas por índice). */
 const blocos = itens => itens.reduce((g, i, n) => {
@@ -21,7 +40,7 @@ const blocos = itens => itens.reduce((g, i, n) => {
 function editor(box, modelo, salvar) {
   let g = blocos(modelo.itens).map(b => ({ cat: b.cat, itens: b.itens.map(({ n, ...i }) => i) }));
   box.innerHTML = `<div class="row"><label>Nome <input id="f-nome" size="34" value="${h(modelo.nome)}"></label>
-    <label>Média <input id="f-media" type="number" min="0" max="100" value="${modelo.media ?? 70}"></label>
+    <label>Média <input id="f-media" type="number" min="0" max="100" value="${modelo.media ?? 75}"></label>
     <label>Prazo (dias) <input id="f-val" type="number" min="1" value="${modelo.validade_dias || ''}"></label></div>
     <div id="f-blocos"></div><button type="button" class="btn" data-f="bloco">+ Bloco</button>
     <div class="rodape"><span id="f-total"></span><button type="button" class="btn pri" data-f="salvar">Salvar ficha</button></div>`;
@@ -68,5 +87,5 @@ function editor(box, modelo, salvar) {
   };
   pintar();
 }
-window.SanaFichas = { PADRAO, blocos, editor };
+window.SanaFichas = { PADRAO, blocos, editor, classe };
 })();
