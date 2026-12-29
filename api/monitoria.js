@@ -14,8 +14,11 @@ export default async function handler(req, res) {
   const anexos = `${base}/rest/v1/MONITORIA_ANEXOS?monitoria_id=eq.${id}`;
   const apagar = () => fetch(`${base}/rest/v1/MONITORIAS?id=eq.${id}`, { method: 'DELETE', headers: { ...adm, Prefer: 'return=representation' } });
 
+  // devolve o motivo do Supabase (ex.: "permission denied for table ...")
+  const motivo = async (r, texto) => { const e = await r.json().catch(() => ({})); console.error(texto, r.status, e); return res.status(502).json({ error: `${texto}: ${e.message || 'erro ' + r.status}` }); };
+
   const l = await fetch(`${anexos}&select=path`, { headers: adm });
-  if (!l.ok) return res.status(502).json({ error: 'Não foi possível consultar os anexos' });
+  if (!l.ok) return motivo(l, 'Não foi possível consultar os anexos');
   const arquivos = (await l.json()).map(a => a.path).filter(Boolean);
 
   let r = await apagar();
@@ -23,7 +26,7 @@ export default async function handler(req, res) {
     await fetch(anexos, { method: 'DELETE', headers: adm });
     r = await apagar();
   }
-  if (!r.ok) return res.status(502).json({ error: (await r.json().catch(() => ({}))).message || 'Falha ao excluir' });
+  if (!r.ok) return motivo(r, 'Falha ao excluir');
   if (!(await r.json()).length) return res.status(404).json({ error: 'Monitoria não encontrada' });
 
   await fetch(anexos, { method: 'DELETE', headers: adm });

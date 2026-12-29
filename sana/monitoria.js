@@ -49,7 +49,7 @@ function ficha(m) {
   const [cls, txt] = prazo(m);
   const rev = m.revisado_por ? `Revisada por ${h(quem(m.revisado_por))} em ${dt(m.revisado_em)}` : m.estagio === 'Enviado ao Supervisor' ? 'Aguardando revisão' : 'Sem revisão';
   return `<ol class="etapas">${etapas}</ol><p class="selos"><span class="selo ${cls}">${txt}</span><span class="selo ${m.estagio === 'Contestada' ? 'mau' : ''}">${h(m.estagio)}</span>${m.devolucoes ? `<span class="selo alerta">Voltou ${m.devolucoes}×</span>` : ''}</p>
-  <dl><div><dt>Com quem está</dt><dd>${m.estagio === FIM ? 'Encerrada' : h(quem(m.responsavel))}</dd></div><div><dt>Enviada por</dt><dd>${h(quem(m.enviado_por))}, ${dt(m.enviado_em)}</dd></div>
+  <dl><div><dt>Operador avaliado</dt><dd><b>${h(m.operador_nome)}</b></dd></div><div><dt>E-mail</dt><dd>${h(m.operador_email || '—')}</dd></div><div><dt>Matrícula</dt><dd>${h(m.matricula || '—')}</dd></div>${m.respostas?.x?.turno ? `<div><dt>Turno</dt><dd>${h(m.respostas.x.turno)}</dd></div>` : ''}<div><dt>Com quem está</dt><dd>${m.estagio === FIM ? 'Encerrada' : h(quem(m.responsavel))}</dd></div><div><dt>Enviada por</dt><dd>${h(quem(m.enviado_por))}, ${dt(m.enviado_em)}</dd></div>
   <div><dt>Criada por</dt><dd>${h(quem(m.criador))}, ${dt(m.criado_em)}</dd></div><div><dt>Revisão</dt><dd>${rev}</dd></div>
   <div><dt>Nota</dt><dd>${m.nota == null ? 'Sem nota' : `${m.nota} ${m.aprovado ? '(aprovado)' : '(reprovado)'}`}</dd></div><div><dt>Última movimentação</dt><dd>${dt(m.updated_at)}</dd></div></dl>`;
 }
@@ -99,6 +99,38 @@ const campos = (x, edita) => `<div class="form">${CAMPOS.map(([k, nome, t]) => {
 const seg = d => { const m = /^(\d+):([0-5]?\d)$/.exec(d || ''); return m ? +m[1] * 60 + +m[2] : null; };
 const mmss = s => `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
 const media = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : null;
+
+/* Visto ou assinatura obrigatórios antes de a monitoria mudar de mãos. Resolve null se cancelar. */
+function assinar(acao) {
+  return new Promise(res => {
+    const d = document.createElement('dialog');
+    d.style.cssText = 'width:min(380px,94vw);border:0;border-radius:12px;padding:16px';
+    d.innerHTML = `<p style="margin-top:0"><b>${h(acao)}</b><br><small>${h(eu())}</small></p>
+      <label><input type="checkbox"> Li a monitoria e dou meu visto</label>
+      <p style="margin:10px 0 4px"><small>Ou assine abaixo:</small></p>
+      <canvas width="340" height="110" style="width:100%;background:#fff;border:1px dashed #888;touch-action:none"></canvas>
+      <p role="alert" style="color:#dc2626"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" value="ok">Confirmar</button><button class="btn" value="limpar">Limpar</button><button class="btn" value="x">✕ Cancelar</button></div>`;
+    const c = d.querySelector('canvas'), g = c.getContext('2d'), visto = d.querySelector('input');
+    let desenhando = false, tracos = 0, saida = null;
+    const ponto = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+    c.onpointerdown = e => { desenhando = true; c.setPointerCapture(e.pointerId); g.lineWidth = 2; g.lineCap = 'round'; g.strokeStyle = '#111'; g.beginPath(); g.moveTo(...ponto(e)); };
+    c.onpointermove = e => { if (!desenhando) return; g.lineTo(...ponto(e)); g.stroke(); tracos++; };
+    c.onpointerup = c.onpointercancel = () => { desenhando = false; };
+    d.querySelectorAll('button').forEach(b => { b.onclick = () => {
+      if (b.value === 'limpar') { g.clearRect(0, 0, c.width, c.height); tracos = 0; return; }
+      if (b.value === 'ok') {
+        const assinou = tracos > 5;
+        if (!assinou && !visto.checked) return (d.querySelector('[role=alert]').textContent = 'Marque o visto ou assine.');
+        saida = { visto: true, ...(assinou && { assinatura: c.toDataURL('image/png') }) };
+      }
+      d.close();
+    }; });
+    d.onclose = () => { d.remove(); res(saida); };
+    document.body.append(d); d.showModal();
+  });
+}
+const rubrica = x => !x.visto ? '' : /^data:image\/png;base64,[\w+/=]+$/.test(x.assinatura || '') ? `<img src="${x.assinatura}" alt="Assinatura" style="display:block;max-width:220px;background:#fff">` : '<small>✔ Visto registrado</small>';
 
 /* Impressão: troca os campos pelos valores e acrescenta as assinaturas. */
 function imprimir(box, assinaturas) {
@@ -245,21 +277,23 @@ async function ver(id, refazer) {
   const edita = meu && gestao() && !operador && (!contestada || refazer);
   const r = m.respostas || {};
   tela(`<h3>${h(m.titulo)} — ${h(m.operador_nome)}</h3>${ficha(m)}<p>Nota atual: <b id="nota">${m.nota ?? '—'}</b> (média ${m.modelo.media}) ${m.nota == null ? '' : '· ' + SanaFichas.classe(+m.nota)}</p>
-  ${edita ? '<button class="btn" data-a="tudo">Marcar vazias como "Atende"</button>' : ''}
-  <table>${SanaFichas.blocos(m.modelo.itens).map(g => `<tr><th colspan="2">${h(g.cat)}</th></tr>` + g.itens.map(i => `<tr><td>${h(i.t)} <small class="${i.elim ? 'late' : ''}">${i.elim ? 'ELIMINATÓRIA' : i.pts + ' pts'}</small>${i.desc ? `<br><small>${h(i.desc)}</small>` : ''}</td><td><select data-n="${i.n}" ${edita ? '' : 'disabled'}>${[['', '—'], ['sim', i.elim ? 'Não ocorreu' : 'Atende'], ['nao', i.elim ? 'OCORREU (zera)' : 'Não atende'], ['na', 'N/A']].map(([a, b]) => `<option value="${a}" ${r[i.n] === a ? 'selected' : ''}>${b}</option>`).join('')}</select></td></tr>`).join('')).join('')}</table>
+  ${edita ? '<button class="btn" data-a="tudo">✔ Marcar tudo SIM</button>' : ''}
+  <table>${SanaFichas.blocos(m.modelo.itens).map(g => `<tr><th colspan="2">${h(g.cat)}</th></tr>` + g.itens.map(i => `<tr><td>${h(i.t)} <small class="${i.elim ? 'late' : ''}">${i.elim ? 'ELIMINATÓRIA' : i.pts + ' pts'}</small>${i.desc ? `<br><small>${h(i.desc)}</small>` : ''}</td><td><select data-n="${i.n}" ${edita ? '' : 'disabled'}>${[['', '—'], ['sim', i.elim ? 'SIM (não ocorreu)' : 'SIM'], ['nao', i.elim ? 'NÃO (ocorreu: zera)' : 'NÃO'], ['na', 'N/A']].map(([a, b]) => `<option value="${a}" ${r[i.n] === a ? 'selected' : ''}>${b}</option>`).join('')}</select></td></tr>`).join('')).join('')}</table>
   <h4>Auditoria e devolutiva</h4>${campos(r.x || {}, edita)}
   <h4>Anexos</h4><div id="anx">Carregando…</div>
   ${edita ? '<div class="row"><input id="link" placeholder="Link de áudio ou vídeo (https://…)" size="34"><input id="arq" type="file" accept="audio/*,image/*"><button class="btn" data-a="anexar">Anexar</button></div>' : ''}
-  <h4>Histórico</h4><ul class="linha">${(m.historico || []).map(x => `<li><b>${h(x.oque)}</b><small>${h(x.por)}, ${dt(x.em)}</small>${x.obs ? `<q>${h(x.obs)}</q>` : ''}</li>`).join('')}</ul>
+  <h4>Histórico</h4><ul class="linha">${(m.historico || []).map(x => `<li><b>${h(x.oque)}</b><small>${h(x.por)}, ${dt(x.em)}</small>${x.obs ? `<q>${h(x.obs)}</q>` : ''}${rubrica(x)}</li>`).join('')}</ul>
   ${meu ? '<textarea id="obs" rows="2" style="width:100%" placeholder="Comentário / motivo"></textarea>' : ''}<div class="row">
   ${edita ? `<button class="btn pri" data-do="operador">Enviar ao operador</button>${m.cadeia.length ? '<button class="btn" data-do="voltar">Enviar ao Supervisor</button>' : ''}<button class="btn" data-do="salvar">Salvar rascunho</button><input id="para" type="email" placeholder="E-mail"><button class="btn" data-do="passar">Passar para monitor</button>` : ''}
-  ${operador ? '<button class="btn pri" data-do="aprovar">Aprovar</button><button class="btn" data-do="desaprovar">Desaprovar</button><button class="btn" data-do="contestar">Contestar</button>' : ''}
+  ${operador ? '<button class="btn pri" data-do="aprovar">Aprovar</button><button class="btn" data-do="contestar">Contestar</button>' : ''}
   ${contestada && !refazer ? `<button class="btn pri" data-do="finalizar">Manter e finalizar</button><button class="btn" data-do="refazer">Refazer</button>${m.cadeia.length ? '<button class="btn" data-do="devolver">Devolver a quem me enviou</button>' : ''}<input id="para" type="email" placeholder="E-mail da chefia"><button class="btn" data-do="escalar">Passar para a chefia</button>` : ''}
   ${['gerente', 'suporte', 'desenvolvedor'].includes(role) ? '<button class="btn" data-a="excluir" style="margin-left:auto;color:#dc2626">Excluir monitoria</button>' : ''}</div>`);
   const respostas = () => ({ ...Object.fromEntries([...dlg.querySelectorAll('select[data-n]')].map(s => [s.dataset.n, s.value])), x: Object.fromEntries([...dlg.querySelectorAll('[data-x]')].map(e => [e.dataset.x, e.value.trim()])) });
   if (edita) dlg.querySelectorAll('[data-n]').forEach(s => { s.onchange = () => { dlg.querySelector('#nota').textContent = calcular(m.modelo, respostas()).nota; }; });
   anexos(id);
-  on('[data-a=tudo]', () => { dlg.querySelectorAll('[data-n]').forEach(s => { if (!s.value) s.value = 'sim'; }); dlg.querySelector('#nota').textContent = calcular(m.modelo, respostas()).nota; });
+  on('[data-a=tudo]', () => { const l = [...dlg.querySelectorAll('select[data-n]')];
+    if (l.some(s => s.value === 'nao' || s.value === 'na') && !confirm('Já há respostas NÃO ou N/A. Substituir todas por SIM?')) return;
+    l.forEach(s => { s.value = 'sim'; }); dlg.querySelector('#nota').textContent = calcular(m.modelo, respostas()).nota; });
   on('[data-a=excluir]', async b => {
     if (!confirm(`Excluir de vez a monitoria de ${m.operador_nome}? Anexos e histórico também serão apagados.`)) return;
     b.disabled = true;
@@ -286,7 +320,7 @@ async function ver(id, refazer) {
     const a = b.dataset.do; if (a === 'refazer') return ver(id, true);
     const para = v('para').toLowerCase(), obs = v('obs'), cadeia = [...m.cadeia];
     if ((a === 'passar' || a === 'escalar') && !para.includes('@')) return alert('Informe o e-mail.');
-    if ((a === 'contestar' || a === 'desaprovar') && !obs) return alert('Escreva o motivo.');
+    if (a === 'contestar' && !obs) return alert('Escreva o motivo.');
     const u = {};
     if (edita) {
       const rs = respostas();
@@ -302,13 +336,15 @@ async function ver(id, refazer) {
     const [estagio, resp, oque] = {
       salvar: [m.estagio, eu(), 'Salvou'], passar: ['Aguardando monitoria', para, 'Passou para ' + para],
       operador: [OP, m.operador_email, 'Enviou ao operador'], voltar: ['Enviado ao Supervisor', cadeia.at(-1), 'Enviou o resultado'],
-      aprovar: [FIM, null, 'Operador aprovou'], desaprovar: [FIM, null, 'Operador desaprovou'],
+      aprovar: [FIM, null, 'Operador aprovou'],
       contestar: ['Contestada', cadeia.at(-1) || m.criador, 'Contestou'], devolver: ['Contestada', cadeia.at(-1), 'Devolveu a contestação'],
       escalar: ['Contestada', para, 'Escalou para ' + para], finalizar: [FIM, null, 'Finalizou']
     }[a];
+    let visto;
+    if (a !== 'salvar' && !(visto = await assinar(oque))) return;
     if (['passar', 'operador', 'escalar'].includes(a)) cadeia.push(eu());
     if (['voltar', 'contestar', 'devolver'].includes(a)) cadeia.pop();
-    ok(await sb.from(T).update({ ...u, estagio, responsavel: resp, cadeia, envolvidos: [...new Set([...m.envolvidos, resp].filter(Boolean))], historico: [...m.historico, { em: new Date().toISOString(), por: eu(), oque, obs }], updated_at: new Date().toISOString() }).eq('id', id).select('id').single());
+    ok(await sb.from(T).update({ ...u, estagio, responsavel: resp, cadeia, envolvidos: [...new Set([...m.envolvidos, resp].filter(Boolean))], historico: [...m.historico, { em: new Date().toISOString(), por: eu(), oque, obs, ...visto }], updated_at: new Date().toISOString() }).eq('id', id).select('id').single());
     a === 'salvar' ? ver(id) : abrir();
   });
 }
