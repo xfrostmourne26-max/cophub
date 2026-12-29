@@ -358,6 +358,12 @@ return [
       'ATENDIMENTO MÉDICO', 'ISOLAMENTO E SEGURANÇA DO LOCAL', 'CONTENÇÃO DE PESSOA EM SURTO',
       'CUMPRIMENTO DE MANDADO', 'CONDUÇÃO DE PESSOA', 'BUSCA DE PESSOA', 'SEGURANÇA DA EQUIPE'
     ]), { texto: 'PARA {valor}' }),
+    texto('numero-mandado', 'NÚMERO DO MANDADO', {
+      pontoAntes: true, manterPontos: true,
+      mostrarSe: { campo: 'motivo', igual: 'CUMPRIMENTO DE MANDADO' },
+      placeholder: 'Ex.: 0001234-56.2024.8.16.0001',
+      texto: 'MANDADO N° {valor}'
+    }),
     area('detalhes', 'DETALHES', { pontoAntes: true, placeholder: 'Informações adicionais do apoio', texto: '{valor}' })
   ], {
     icone: 'fa-solid fa-handshake-angle',
@@ -589,7 +595,7 @@ return [
       op('INDIVÍDUO NO LOCAL', { natureza: [NAT.invasaoAlarme, NAT.invasaoCasa] }),
       op('MOVIMENTAÇÃO SUSPEITA'),
       op('ARROMBAMENTO', { natureza: [NAT.invasaoAlarme, NAT.invasaoCasa] }),
-      op('DANOS AO PATRIMÔNIO', { natureza: NAT.dano }),
+      op('DANOS AO PATRIMÔNIO', { natureza: [NAT.dano, NAT.invasaoAlarme] }),
       op('SUBTRAÇÃO DE OBJETOS', { natureza: [NAT.furto, NAT.furtoFios] }),
       op('VIOLAÇÃO DE CAIXA ELETRÔNICO', { natureza: NAT.furtoQualificado }),
       op('OUTROS', '')
@@ -627,18 +633,19 @@ return [
       ['NÃO FOI POSSÍVEL CONTATO', 'SEM CONTATO COM O RESPONSÁVEL'],
       ['NÃO SOUBE INFORMAR', 'NÃO SOUBE INFORMAR SE O RESPONSÁVEL IRÁ AO LOCAL']
     ]), { pontoAntes: true }),
+    // prioridade alta: o contato sai sempre por último no relato (a posição na tela não muda)
     radio('contato', 'CONTATO COM A EMPRESA', ops([
       ['CONTATO DISPONÍVEL', ''],
       ['EMPRESA NÃO PODE INFORMAR', 'EMPRESA NÃO PODE FORNECER TELEFONE'],
       ['NÃO POSSUI CONTATO', 'SEM TELEFONE PARA RETORNO']
-    ]), { pontoAntes: true }),
+    ]), { prioridade: 1000, pontoAntes: true }),
     texto('atendente', 'NOME DO ATENDENTE', {
       mostrarSe: { campo: 'contato', igual: 'CONTATO DISPONÍVEL' },
-      pontoAntes: true, texto: 'CONTATO: {valor}'
+      prioridade: 1001, pontoAntes: true, texto: 'CONTATO: {valor}'
     }),
     texto('telefone', 'TELEFONE PARA RETORNO', {
       mostrarSe: { campo: 'contato', igual: 'CONTATO DISPONÍVEL' },
-      pontoAntes: true, texto: 'TEL PARA RETORNO: {valor}'
+      prioridade: 1002, pontoAntes: true, texto: 'TEL PARA RETORNO: {valor}'
     }),
     multi('complementares', 'INFORMAÇÕES COMPLEMENTARES', ops([
       'EMISSOR DE FUMAÇA ACIONADO', 'ALARME SONORO ACIONADO', 'DISPAROS RECORRENTES',

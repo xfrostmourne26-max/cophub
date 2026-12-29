@@ -16,6 +16,7 @@ const cmpPt = (a, b) => colador.compare(String(a), String(b));
 const TIPOS = ['texto', 'area', 'numero', 'lista', 'radio', 'checkbox', 'multi', 'data', 'hora'];
 const COM_OPCOES = ['lista', 'radio', 'multi'];
 const PONTO = '\uE000';
+const PONTO_LITERAL = '\uE001';   /* ponto digitado em campo com manterPontos (ex.: nº de processo) */
 
 let CATS = [];            /* categorias válidas (em ordem alfabética) */
 let ERROS = [];           /* problemas encontrados em categorias.js */
@@ -593,6 +594,7 @@ const higiene = t => t.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([,.;:!?])/g, '
 function pecaDoCampo(c, ctx) {
   const f = c.f, v = c.get();
   const local = { txt: valorExibicao(c), num: numeroDe(c) };
+  if (f.manterPontos) local.txt = local.txt.replace(/\./g, PONTO_LITERAL);
   let tpl;
   switch (f.tipo) {
     case 'checkbox':
@@ -643,12 +645,12 @@ function finalizar(t) {
     .replace(/[ \t]+([,;:!?])/g, '$1')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/[ \t]+\uE000/g, PONTO)
-    .replace(/[,;:\-\u2013\u2014]+\uE000/g, PONTO)
+    .replace(/[,;:\-\u2013\u2014\uE001]+\uE000/g, PONTO)
     .replace(/\uE000{2,}/g, PONTO)
     .trim()
     .replace(/^\uE000+/, '')
-    .replace(/[\s,;:\-\u2013\u2014\uE000]+$/, '');
-  return t ? `${t.toLocaleUpperCase('pt-BR').replace(/\uE000/g, '.')}.` : '';
+    .replace(/[\s,;:\-\u2013\u2014\uE000\uE001]+$/, '');
+  return t ? `${t.toLocaleUpperCase('pt-BR').replace(/[\uE000\uE001]/g, '.')}.` : '';
 }
 
 function gerarTexto() {
