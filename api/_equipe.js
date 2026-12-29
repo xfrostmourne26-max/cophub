@@ -74,7 +74,7 @@ export const EQUIPE = [
     cargo: 'Supervisor',
     sobre: '',
     curiosidades: ['Jean Da Silva foi o primeiro supervisor da INDRA a eliminar completamente o consumo de Pipocas nos domínios do COPOM.'],
-    'interacao-capi': ['Jean na operação hoje? esqueça a pipoca galera da alpha.'],
+    'interacao-capi': [],
   },
   {
     nome: 'Gustavo Henrique Braga',
@@ -101,7 +101,193 @@ export const EQUIPE = [
     equipes: ['Alpha', 'Bravo', 'Charlie', 'Delta'],
     cargo: 'Coordenadora',
     sobre: '',
-    curiosidades: [],
+    curiosidades: ['Antiga Supervisora que Subia os funcionários.'],
+    'interacao-capi': [],
+  },
+
+  {
+    nome: "Vitor Duarte Da Gama",
+    apelido: '',
+    email: "vgamad@minsait.com",
+    matricula: '',
+    admissao: '', // DD-MM-AAAA
+    aniversario: '', // DD-MM
+    turno: "delta",
+    equipes: ["Delta"],
+    cargo: "Atendente",
+    sobre: '',
+    curiosidades: ["Participou na criação e manutenção do CopHub e da capi-delta.", "Na linha de frente, é responsável por publicar a Capi na loja oficial do Chrome Extensions."],
+    'interacao-capi': [],
+  },
+  {
+    nome: "Matheus Ribeiro Silva Barros",
+    apelido: '',
+    email: "msilvari@minsait.com",
+    matricula: '',
+    admissao: '', // DD-MM-AAAA
+    aniversario: '', // DD-MM
+    turno: "delta",
+    equipes: ["Delta"],
+    cargo: "Atendente",
+    sobre: '',
+    curiosidades: ["Segundo melhor falador de Español do COPOM."],
+    'interacao-capi': [],
+  },
+  {
+    nome: "Cristiane Calabrese",
+    apelido: '',
+    email: "ccalabrese@minsait.com",
+    matricula: '',
+    admissao: '', // DD-MM-AAAA
+    aniversario: '', // DD-MM
+    turno: "delta",
+    equipes: ["Delta"],
+    cargo: "Atendente",
+    sobre: '',
+    curiosidades: ["Apesar de ganhar um BIS BRANCO, ainda assim acha justo comparar com um mísero Milka.", "Sempre compra guloseimas para o time.", "Sustenta o vício insaciável por Monster do Castilho.", "No turno dela ninguém passa fome."],
+    'interacao-capi': [],
+  },
+  {
+    nome: "Thaissa Carolina Nazário De Jesus",
+    apelido: '',
+    email: "tnazario@minsait.com",
+    matricula: '',
+    admissao: '', // DD-MM-AAAA
+    aniversario: '', // DD-MM
+    turno: "delta",
+    equipes: ["Delta"],
+    cargo: "Atendente",
+    sobre: '',
+    curiosidades: ["Tome cuidado com essa aí."],
+    'interacao-capi': ["CAMISETA NOVA, THAISSA?"],
+  },
+  {
+    nome: "Ingridi Dos Santos Vaz",
+    apelido: '',
+    email: "isantosdos@minsait.com",
+    matricula: '',
+    admissao: '', // DD-MM-AAAA
+    aniversario: '', // DD-MM
+    turno: "delta",
+    equipes: ["Delta"],
+    cargo: "Atendente",
+    sobre: '',
+    curiosidades: ["Essa tem coragem."],
+    'interacao-capi': [],
+  },
+  {
+    nome: "Ana Carolina Santos",
+    apelido: '',
+    email: "acarolina@minsait.com",
+    matricula: '',
+    admissao: '', // DD-MM-AAAA
+    aniversario: '', // DD-MM
+    turno: "delta",
+    equipes: ["Delta"],
+    cargo: "Atendente",
+    sobre: '',
+    curiosidades: ["Responsável por alimentar 80% da equipe Delta em meados de setembro a novembro."],
+    'interacao-capi': [],
+  },
+  {
+    nome: "Icaro Daniel Da Silva Rodrigues",
+    apelido: '',
+    email: "isdaniel@minsait.com",
+    matricula: '',
+    admissao: '', // DD-MM-AAAA
+    aniversario: '', // DD-MM
+    turno: "delta",
+    equipes: ["Delta"],
+    cargo: "Atendente",
+    sobre: '',
+    curiosidades: ["Responsável por perder 2 latinhas de Monster a caminho do trabalho por conta de 'GRAU' na moto.", "Uma máquina de matar.", "Já teve uma fratura no dedo indicador da mão direita causada por uma pressão na junta do dedo após tampar as vias auditivas da funcionária Ingridi Vaz."],
+    'interacao-capi': [],
+  },
+  {
+    nome: "Pollyana Andrade Asserman Da Silva",
+    apelido: '',
+    email: "passerman@minsait.com",
+    matricula: '',
+    admissao: '', // DD-MM-AAAA
+    aniversario: '', // DD-MM
+    turno: "delta",
+    equipes: ["Delta"],
+    cargo: "Atendente",
+    sobre: '',
+    curiosidades: ["Gente boa.", "Futura Doutora."],
+    'interacao-capi': [],
+  },
+  {
+    nome: "Sara Rebeca Da Rocha Pombo",
+    apelido: '',
+    email: "srocha@minsait.com",
+    matricula: '',
+    admissao: '', // DD-MM-AAAA
+    aniversario: '', // DD-MM
+    turno: "delta",
+    equipes: ["Delta"],
+    cargo: "Atendente",
+    sobre: '',
+    curiosidades: ["Veio da BRAVO para a DELTA pra ficar.", "Vegetariana.", "Frequentemente confundida como 'SARA RECEBA' pelo nosso Super."],
+    'interacao-capi': [],
+  },
+  {
+    nome: "Anderson Luiz De Matos Domingues",
+    apelido: '',
+    email: "amatosl@minsait.com",
+    matricula: '',
+    admissao: '', // DD-MM-AAAA
+    aniversario: '', // DD-MM
+    turno: "delta",
+    equipes: ["Delta"],
+    cargo: "Supervisor",
+    sobre: '',
+    curiosidades: ["Possui uma EcoSport vermelha.", "Já perdeu a placa do veículo nas dependências do COPOM; levou alguns dias até recuperar, graças a uma ação conjunta da DELTA e da ALPHA.", "Durante um sorteio de véspera de Natal da equipe Delta, de um voucher de 150 reais, foi acusado de ter forjado o sorteio, pois o nome 'Carlos' sempre aparecia nos testes.", "Responsável pelo número elevado de reclamações envolvendo a escala de dezembro.", "O primeiro a receber as broncas pela Indra como um todo."],
+    'interacao-capi': [],
+  },
+  {
+    nome: "Claudio Rogerio Bertho Da Silva",
+    apelido: '',
+    email: "cbertho@minsait.com",
+    matricula: '',
+    admissao: '', // DD-MM-AAAA
+    aniversario: '', // DD-MM
+    turno: "charlie",
+    equipes: ["Charlie"],
+    cargo: "Supervisor",
+    sobre: '',
+    curiosidades: ["Responsável por vários sistemas que outras pessoas da gestão utilizam.", "Barra de cereal.", "Conhecido por ofertas irrecusáveis de troca de turnos, convertendo os melhores atendentes dos outros turnos para a Charlie."],
+    'interacao-capi': [],
+  },
+  // ---- EX-INTEGRANTES (sem "equipes", para não serem listados como equipe atual) ----
+  {
+    nome: "Maricelle Barcelos",
+    apelido: '',
+    email: "",
+    matricula: '',
+    admissao: '', // DD-MM-AAAA
+    aniversario: '', // DD-MM
+    turno: "",
+    equipes: [],
+    cargo: "Ex-integrante",
+    setor: "não faz mais parte da equipe",
+    sobre: '',
+    curiosidades: ["Parceira."],
+    'interacao-capi': [],
+  },
+  {
+    nome: "Erick",
+    apelido: '',
+    email: "",
+    matricula: '',
+    admissao: '', // DD-MM-AAAA
+    aniversario: '', // DD-MM
+    turno: "",
+    equipes: [],
+    cargo: "Ex-atendente",
+    setor: "ex-integrante da Delta",
+    sobre: '',
+    curiosidades: ["Vibe codou uma extensão da qual o time ficou dependente; depois saiu e o acesso foi bloqueado."],
     'interacao-capi': [],
   },
 
@@ -127,6 +313,22 @@ export const LORE = [
     titulo: 'Quem é a Capi',
     tags: ['capi', 'capivara', 'mascote'],
     texto: 'A Capi é a capivara assistente dos operadores do COPOM: vive no navegador, ajuda com SADE, SISCOP, Copycom e SANA, e chama o suporte quando não sabe resolver.',
+  },
+
+  {
+    titulo: "Equipe Delta",
+    tags: ["delta", "equipe delta", "turno delta"],
+    texto: "A Delta é a equipe do turno das 18:00 às 00:20. Hoje fazem parte dela o supervisor Anderson e Castilho, Vitor, Matheus, Cristiane, Thaissa, Ingridi, Ana Carolina, Icaro, Pollyana e Sara (que veio da Bravo para ficar). O supervisor Gustavo, folguista, também atende a Delta. Já passaram pela equipe: Erick.",
+  },
+  {
+    titulo: "O sorteio de Natal da Delta",
+    tags: ["sorteio", "voucher", "carlos"],
+    texto: "Num sorteio de véspera de Natal da Delta, valendo um voucher de 150 reais, o supervisor Anderson foi acusado de forjar o resultado, porque o nome 'Carlos' sempre aparecia nos testes.",
+  },
+  {
+    titulo: "A placa perdida",
+    tags: ["placa", "ecosport"],
+    texto: "O supervisor Anderson perdeu a placa da EcoSport vermelha nas dependências do COPOM. Levou alguns dias até recuperá-la, graças a uma ação conjunta da Delta com a Alpha.",
   },
 
   // ---- MODELO (tire o "//" e preencha com a história REAL da equipe) ----
