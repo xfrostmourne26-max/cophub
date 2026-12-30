@@ -8,6 +8,7 @@ const FASES = [
   ['4.4 Feedback, saúde da equipe e planejamento', [['retorno', 'Dar retorno individual a cada analista'], ['pausas', 'Conferir pausas após chamadas traumáticas'], ['ergonomia', 'Conferir headsets, cadeiras e telas'], ['plano', 'Definir a melhoria prioritária do próximo mês']]]
 ];
 const KPIS = [['tme', 'TME (segundos)'], ['tma', 'TMA geral (segundos)'], ['despacho', 'Tempo de despacho (segundos)'], ['deslocamento', 'Tempo de deslocamento (min)'], ['abandono', 'Taxa de abandono (%)'], ['rechamadas', 'Rechamadas'], ['enderecos', 'Endereços errados']];
+window.SANA_KPIS = KPIS;
 const TEXTOS = [['pico', 'Dias e horários de maior abandono / ajuste de escala'], ['ruas', 'Ruas ausentes no SADE (uma por linha)'], ['p0', 'Falha analisada'], ['p1', '1º porquê'], ['p2', '2º porquê'], ['p3', '3º porquê'], ['p4', '4º porquê'], ['p5', '5º porquê (causa raiz)'], ['achados', 'Principais achados do mês'], ['prioridade', 'Ação prioritária para o próximo ciclo'], ['resp', 'Responsável e prazo da ação']];
 const anterior = mes => { const [a, m] = mes.split('-').map(Number); return new Date(Date.UTC(a, m - 2, 1)).toISOString().slice(0, 7); };
 const um = n => n == null ? '—' : Math.round(n * 10) / 10;
@@ -73,7 +74,7 @@ async function abrirQualidade() {
     <h3>Checklist mensal (PDCA)</h3>
     ${r.error ? `<p class="selo mau">Checklist indisponível: ${h(r.error.message)}. Rode supabase/checklist-mensal.sql.</p>` : ''}
     <button class="btn" data-a="auto">Atualizar com os dados das monitorias</button>
-    <h4>Indicadores do mês (central telefônica / CAD)</h4><div class="kpis">${KPIS.map(([k, t]) => `<label>${t}<input type="number" min="0" step="any" data-q="${k}" value="${h(d[k] ?? '')}"></label>`).join('')}</div>
+    <h4>Indicadores do mês (central telefônica / CAD)</h4><p class="muted">Média do que foi informado na criação das monitorias do mês.</p><div class="kpis">${KPIS.map(([k, t]) => card(t, um(media(l.map(m => m.x.kpi?.[k]).filter(n => n != null))))).join('')}</div>
     <p id="q-prog"></p>${FASES.map(([t, itens]) => `<fieldset><legend><b>${t}</b></legend>${itens.map(([k, txt]) => `<label class="chk"><input type="checkbox" data-q="${k}" ${val(k) ? 'checked' : ''}> ${txt}</label>${dica[k] ? `<small class="hint">${h(dica[k])}</small>` : ''}`).join('')}</fieldset>`).join('')}
     <div class="form larga">${TEXTOS.map(([k, t]) => `<label>${t}<textarea rows="2" data-q="${k}" placeholder="${k === 'prioridade' && falhas[0] ? h('Sugestão: reforçar ' + falhas[0][0]) : ''}">${h(val(k))}</textarea></label>`).join('')}</div>
     <p>${r.data ? `Salvo por ${h(r.data.monitor || '')} em ${new Date(r.data.updated_at).toLocaleString('pt-BR')}` : 'Ainda não salvo.'}</p>
@@ -89,7 +90,7 @@ async function abrirQualidade() {
       box.querySelector('[data-q=retorno]').checked = auto.retorno; progresso();
     };
     box.querySelector('[data-a=salvar]').onclick = async e => {
-      const dados = Object.fromEntries([...box.querySelectorAll('[data-q]')].map(c => [c.dataset.q, c.type === 'checkbox' ? c.checked : c.value.trim()]));
+      const dados = { ...d, ...Object.fromEntries([...box.querySelectorAll('[data-q]')].map(c => [c.dataset.q, c.type === 'checkbox' ? c.checked : c.value.trim()])) };
       e.target.disabled = true;
       const s = await sb.from(TAB).upsert({ mes, turno, dados, monitor: user.email, updated_at: new Date().toISOString() });
       if (s.error) { e.target.disabled = false; return alert('Não salvou: ' + s.error.message); }

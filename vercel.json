@@ -12,6 +12,12 @@
       ]
     },
     {
+      "source": "/sana/(.*)\\.(js|css)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=604800" }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         {
@@ -31,7 +37,7 @@
   ],
   "functions": {
     "api/*.js": {
-      "maxDuration": 15
+      "maxDuration": 30
     }
   },
   "redirects": [

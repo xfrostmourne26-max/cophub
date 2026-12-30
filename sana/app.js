@@ -160,8 +160,8 @@ async function inserirImagens(files, index) {
 const carregarScript = src => new Promise((res, rej) => document.head.append(Object.assign(document.createElement('script'), { src, onload: res, onerror: rej })));
 async function editar() {
   if (typeof Quill === 'undefined') {
-    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css' }));
-    await carregarScript('https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js');
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css' }));
+    await carregarScript('https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js');
   }
   quill ||= new Quill('#editor', { theme: 'snow', modules: {
     toolbar: [[{ header: [2, 3, false] }], ['bold', 'italic', 'underline'], [{ color: [] }, { background: [] }], [{ list: 'ordered' }, { list: 'bullet' }], ['blockquote', 'link', 'image', 'clean']],
@@ -225,7 +225,17 @@ async function salvarVinculos() {
 const exigirLogin = () => $('modal-acesso').classList.remove('hidden');
 async function sessao() {
   user = (await sb.auth.getSession()).data.session?.user || null;
-  role = user ? (await sb.rpc('garantir_perfil')).data || 'atendente' : null;
+  role = null;
+  if (user) { // usa o cargo já conhecido na aba e confere em segundo plano
+    const chave = `role:${user.id}`, salvo = sessionStorage.getItem(chave);
+    const conferir = sb.rpc('garantir_perfil').then(({ data }) => {
+      const novo = data || salvo || 'atendente';
+      sessionStorage.setItem(chave, novo);
+      if (salvo && novo !== salvo) { role = novo; permissoes(); window.renderCentral?.(); }
+      return novo;
+    });
+    role = salvo || await conferir;
+  }
   permissoes();
   window.sessaoPronta = true; window.renderCentral?.();
 }

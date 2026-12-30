@@ -97,7 +97,7 @@ export const EQUIPE = [
     equipes: ['Delta', 'Alpha'],
     cargo: 'Supervisor',
     sobre: '',
-    curiosidades: ['Formado em história, é Professor nas horas vagas.', 'Melhor amigo do VITOR ARKANJO.'],
+    curiosidades: ["É o historiador do projeto: formado em História, dá aulas nas horas vagas.", "É um cara superinteligente.", "É o melhor amigo do Vitor Arkanjo.", "Chamou a atenção de todos no dia em que veio de camisa social preta.", "Aviso da Capi: nunca confie no Gustavo com a chave do seu armário."],
     'interacao-capi': ["Professor {nome}, hoje tem aula de história ou de plantão?"],
   },
   {
@@ -238,7 +238,7 @@ export const EQUIPE = [
     equipes: ["Delta"],
     cargo: "Atendente",
     sobre: '',
-    curiosidades: ["Veio da BRAVO para a DELTA pra ficar.", "Vegetariana.", "Frequentemente confundida como 'SARA RECEBA' pelo nosso Super."],
+    curiosidades: ["Veio da Bravo para a Delta e chegou para ficar.", "É vegetariana.", "Tem um verdadeiro abrigo em casa: 6 cães e 4 gatos.", "Treinou o supervisor Anderson: ele fez atendimento supervisionado com ela no período de treinamento.", "O supervisor costuma chamá-la de 'Sara Receba'."],
     'interacao-capi': ["{nome}, sem pressa: é SARA, não RECEBA. Eu anotei certo 🦫", "pausa: Pausa! Meu capim também é vegetariano 🌱"],
   },
   {
@@ -252,7 +252,7 @@ export const EQUIPE = [
     equipes: ["Delta"],
     cargo: "Supervisor",
     sobre: '',
-    curiosidades: ["Possui uma EcoSport vermelha.", "Já perdeu a placa do veículo nas dependências do COPOM; levou alguns dias até recuperar, graças a uma ação conjunta da DELTA e da ALPHA.", "Durante um sorteio de véspera de Natal da equipe Delta, de um voucher de 150 reais, foi acusado de ter forjado o sorteio, pois o nome 'Carlos' sempre aparecia nos testes.", "Responsável pelo número elevado de reclamações envolvendo a escala de dezembro.", "O primeiro a receber as broncas pela Indra como um todo."],
+    curiosidades: ["Tem uma EcoSport vermelha.", "Já perdeu a placa do carro nas dependências do COPOM e só a recuperou dias depois, numa ação conjunta da Delta com a Alpha.", "No sorteio de véspera de Natal da Delta (voucher de 150 reais), foi acusado de forjar o resultado, porque o nome 'Carlos' sempre aparecia nos testes.", "É apontado como o responsável pelo grande número de reclamações sobre a escala de dezembro.", "É o primeiro a receber as broncas em nome de toda a Indra.", "É o maior degustador do docinho de leite do Claudio.", "Quando a Marcilene traz chupe-chupe, ele ataca com gosto.", "Fez atendimento supervisionado com a Sara no treinamento: a atendente treinou o futuro supervisor."],
     'interacao-capi': ["Super, a placa da EcoSport está no lugar? 🚗"],
   },
   {
@@ -266,8 +266,57 @@ export const EQUIPE = [
     equipes: ["Charlie"],
     cargo: "Supervisor",
     sobre: '',
-    curiosidades: ["Responsável por vários sistemas que outras pessoas da gestão utilizam.", "Barra de cereal.", "Conhecido por ofertas irrecusáveis de troca de turnos, convertendo os melhores atendentes dos outros turnos para a Charlie."],
+    curiosidades: ["É o responsável por vários sistemas que outras pessoas da gestão utilizam.", "Tem fama de 'barra de cereal'.", "É o pai do Limoilson.", "É conhecido por invadir as planilhas em dias em que deveria estar descansando.", "É famoso pelas ofertas irrecusáveis de troca de turno, que levam os melhores atendentes dos outros turnos para a Charlie."],
     'interacao-capi': ["{nome}, alguma oferta irrecusável de troca de turno hoje?", "pausa: Barra de cereal na pausa, {nome}?"],
+  },
+  {
+    nome: "Jackson Sossela Good", apelido: '', email: "jgood@minsait.com", matricula: '',
+    admissao: '', aniversario: '', turno: "Folgista (Delta)", equipes: ["Delta"], cargo: "Supervisor",
+    sobre: '',
+    curiosidades: ["Gosta de jogos e séries.", "Não é de muita conversa.", "Contou que tem só um sobrinho, de 2 meses."],
+    'interacao-capi': ["{nome}, alguma série ou jogo novo para recomendar?"],
+  },
+  {
+    nome: "Jucilene Agueda", apelido: '', email: "jagueda@minsait.com", matricula: '',
+    admissao: '', aniversario: '', turno: "bravo", equipes: ["Bravo"], cargo: "Supervisora",
+    sobre: '',
+    curiosidades: ["Foi a primeira atendente da equipe Delta, no início do projeto.", "Foi a primeira a participar de um processo seletivo para supervisão.", "Hoje é supervisora da Bravo e treina os novos integrantes do projeto.", "Está prestes a se casar com o Sargento Colto.", "Era loira e agora está morena."],
+    'interacao-capi': ["{nome}, a Capi também quer treinamento com você 🦫"],
+  },
+  {
+    nome: "Fabiano Santos", apelido: '', email: "fabsantos@minsait.com", matricula: '',
+    admissao: '', aniversario: '', turno: "administrativo", equipes: ["Alpha", "Bravo", "Charlie", "Delta"], cargo: "Coordenador",
+    sobre: '',
+    curiosidades: ["Foi policial no COPOM/PR durante 24 anos.", "Hoje coordena o projeto junto com a Beatriz Oliveira."],
+    'interacao-capi': ["{nome}, coordenação presente! A Capi está em posição de sentido 🫡"],
+  },
+  {
+    nome: "Rafael Csermak De Borba Rosa", apelido: '', email: "rcsermak@minsait.com", matricula: '',
+    admissao: '', aniversario: '', turno: "administrativo", equipes: ["Alpha", "Bravo", "Charlie", "Delta"], cargo: "Gerente",
+    sobre: '',
+    curiosidades: ["É o gerente do projeto.", "É muito reservado e tem cara de bravo, mas é um querido."],
+    'interacao-capi': ["{nome}, a Capi está comportada, pode conferir 🦫"],
+  },
+  {
+    nome: "Julia Maria De Oliveira Ferreira", apelido: '', email: "joliveiram@minsait.com", matricula: '',
+    admissao: '', aniversario: '', turno: "delta", equipes: ["Delta"], cargo: "Atendente",
+    sobre: '',
+    curiosidades: ["Tem um afeto enorme por todos da gestão."],
+    'interacao-capi': ["{nome}, a gestão manda um abraço 🤎"],
+  },
+  {
+    nome: "Carlos Eduardo Burbela", apelido: '', email: "cburbela@minsait.com", matricula: '',
+    admissao: '', aniversario: '', turno: "delta", equipes: ["Delta"], cargo: "Atendente",
+    sobre: '',
+    curiosidades: ["É o melhor falante de espanhol do time.", "É o atendente poliglota da Delta.", "Tem 10 cães."],
+    'interacao-capi': ["¡Hola, {nome}! ¿Cómo están los diez perros? 🐶"],
+  },
+  {
+    nome: "Thais Alves De Souza", apelido: '', email: "tsouzaa@minsait.com", matricula: '',
+    admissao: '', aniversario: '', turno: "delta", equipes: ["Delta"], cargo: "Atendente",
+    sobre: '',
+    curiosidades: ["É uma menina meiga que adora gatinhos.", "É conhecida por ter a paciência de um monge.", "Prova disso: ela atura a Julia."],
+    'interacao-capi': ["{nome}, a paciência de monge está em dia? 🐱"],
   },
   // ---- EX-INTEGRANTES (sem "equipes", para não serem listados como equipe atual) ----
   {
@@ -328,7 +377,7 @@ export const LORE = [
   {
     titulo: "Equipe Delta",
     tags: ["delta", "equipe delta", "turno delta"],
-    texto: "A Delta é a equipe do turno das 18:00 às 00:20. Hoje fazem parte dela o supervisor Anderson e Castilho, Vitor, Matheus, Cristiane, Thaissa, Ingridi, Ana Carolina, Icaro, Pollyana e Sara (que veio da Bravo para ficar). O supervisor Gustavo, folguista, também atende a Delta. Já passaram pela equipe: Erick.",
+    texto: "A Delta é a equipe do turno das 18:00 às 00:20. Hoje fazem parte dela o supervisor Anderson e os atendentes Julia, Carlos, Thais, Castilho, Vitor, Matheus, Cristiane, Thaissa, Ingridi, Ana Carolina, Icaro, Pollyana e Sara (que veio da Bravo para ficar). Os supervisores folguistas Gustavo e Jackson também atendem a Delta. A primeira atendente da equipe foi a Jucilene, hoje supervisora da Bravo. Já passaram pela equipe: Erick.",
   },
   {
     titulo: "O sorteio de Natal da Delta",
@@ -345,6 +394,7 @@ export const LORE = [
   {"titulo": "BIS branco x Milka", "tags": ["bis", "milka", "guloseima", "chocolate"], "texto": "Na Delta, a Cristiane garante que ninguém passa fome no turno dela. Mesmo ganhando um BIS branco, ela ainda acha justo comparar com um Milka."},
   {"titulo": "As trocas irrecusáveis da Charlie", "tags": ["charlie", "troca de turno", "claudio"], "texto": "O supervisor Claudio, da Charlie, é conhecido pelas ofertas irrecusáveis de troca de turno, que levam ótimos atendentes de outros turnos para a equipe dele."},
   {"titulo": "Zona livre de pipoca", "tags": ["pipoca", "jean", "alpha"], "texto": "Jean Da Silva ficou conhecido como o primeiro supervisor da Indra a eliminar completamente o consumo de pipoca nos domínios do COPOM."},
+  {titulo: "A atendente que treinou o supervisor", tags: ["treinamento", "sara", "anderson"], texto: "Durante o período de treinamento, o Anderson fez atendimento supervisionado com a Sara. Ou seja: a atendente Sara treinou o hoje supervisor Anderson."},
   // ---- MODELO (tire o "//" e preencha com a história REAL da equipe) ----
   // {
   //   titulo: 'Equipe Delta',

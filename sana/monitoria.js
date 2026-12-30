@@ -41,8 +41,10 @@ const titulo = c => c ? c[0].toUpperCase() + c.slice(1) : 'Cargo ainda não regi
 async function carregarPessoas() {
   if (!gestao()) return true;
   const { data: { session } } = await sb.auth.getSession();
+  const salvo = JSON.parse(sessionStorage.getItem('pessoas:' + eu()) || 'null');
+  if (salvo && Date.now() - salvo.em < 6e5) { pessoas = salvo.pessoas; return true; }
   const j = await fetch('/api/pessoas', { headers: { Authorization: `Bearer ${session.access_token}` } }).then(r => r.ok ? r.json() : null).catch(() => null);
-  if (j) pessoas = j.pessoas;
+  if (j) { pessoas = j.pessoas; sessionStorage.setItem('pessoas:' + eu(), JSON.stringify({ pessoas, em: Date.now() })); }
   return !!j;
 }
 /* <option>s das contas de gestão (ou sem cargo registrado), agrupadas por cargo. */
@@ -65,16 +67,17 @@ function ficha(m) {
   const [cls, txt] = prazo(m);
   const rev = m.revisado_por ? `Revisada por ${h(quem(m.revisado_por))} em ${dt(m.revisado_em)}` : m.estagio === 'Enviado ao Supervisor' ? 'Aguardando revisão' : 'Sem revisão';
   return `<ol class="etapas">${etapas}</ol><p class="selos"><span class="selo ${cls}">${txt}</span><span class="selo ${m.estagio === 'Contestada' ? 'mau' : ''}">${h(m.estagio)}</span>${m.devolucoes ? `<span class="selo alerta">Voltou ${m.devolucoes}×</span>` : ''}</p>
-  <dl><div><dt>Operador avaliado</dt><dd><b>${h(m.operador_nome)}</b></dd></div><div><dt>E-mail</dt><dd>${h(m.operador_email || '—')}</dd></div><div><dt>Matrícula</dt><dd>${h(m.matricula || '—')}</dd></div>${m.respostas?.x?.turno ? `<div><dt>Turno</dt><dd>${h(m.respostas.x.turno)}</dd></div>` : ''}<div><dt>Com quem está</dt><dd>${m.estagio === FIM ? 'Encerrada' : h(quem(m.responsavel))}</dd></div><div><dt>Enviada por</dt><dd>${h(quem(m.enviado_por))}, ${dt(m.enviado_em)}</dd></div>
+  <dl><div><dt>Operador avaliado</dt><dd><b>${h(m.operador_nome)}</b></dd></div><div><dt>E-mail</dt><dd>${h(m.operador_email || '—')}</dd></div><div><dt>Matrícula</dt><dd>${h(m.matricula || '—')}</dd></div>${m.respostas?.x?.turno ? `<div><dt>Turno</dt><dd>${h(m.respostas.x.turno)}</dd></div>` : ''}${m.respostas?.x?.chamada ? `<div><dt>Chamada</dt><dd>${h(m.respostas.x.chamada)} · ${h((m.respostas.x.data || '').split('-').reverse().join('/'))} ${h(m.respostas.x.hora || '')}</dd></div>` : ''}<div><dt>Com quem está</dt><dd>${m.estagio === FIM ? 'Encerrada' : h(quem(m.responsavel))}</dd></div><div><dt>Enviada por</dt><dd>${h(quem(m.enviado_por))}, ${dt(m.enviado_em)}</dd></div>
   <div><dt>Criada por</dt><dd>${h(quem(m.criador))}, ${dt(m.criado_em)}</dd></div><div><dt>Revisão</dt><dd>${rev}</dd></div>
   <div><dt>Nota</dt><dd>${m.nota == null ? 'Sem nota' : `${m.nota} ${m.aprovado ? '(aprovado)' : '(reprovado)'}`}</dd></div><div><dt>Última movimentação</dt><dd>${dt(m.updated_at)}</dd></div></dl>`;
 }
 const FILTROS = {
   todas: ['Todas', () => true], meu: ['Comigo', m => m.responsavel === eu() && m.estagio !== FIM], atraso: ['Atrasadas', atrasada],
   revisao: ['Em revisão', m => m.estagio === 'Enviado ao Supervisor'], operador: ['Com o operador', m => m.estagio === OP],
+  alerta: ['Notas divergentes', m => !!m.respostas?.x?.alerta],
   volta: ['Contestadas', m => m.estagio === 'Contestada'], fim: ['Finalizadas', m => m.estagio === FIM]
 };
-let filtro = 'todas', termo = '', vez = 0;
+let filtro = 'todas', termo = '', vez = 0, visiveis = 20;
 async function central() {
   const el = $('central'), n = ++vez;
   if (!window.sessaoPronta) return;
@@ -83,19 +86,28 @@ async function central() {
     el.querySelector('button').onclick = exigirLogin; return;
   }
   const gente = pessoas.length ? null : carregarPessoas(); // em paralelo com a lista
-  const { data, error } = await sb.from(T).select('id,titulo,operador_nome,operador_email,matricula,nota,aprovado,estagio,responsavel,criador,prazo,updated_at,criado_em,enviado_por,enviado_em,revisado_por,revisado_em,devolucoes,finalizado_em').order('updated_at', { ascending: false }).limit(200);
+  const chave = 'mon:' + eu(), salva = JSON.parse(sessionStorage.getItem(chave) || 'null');
+  if (salva) { lista = salva; desenhar(el); } // mostra na hora o que já se tinha e atualiza depois
+  const { data, error } = await sb.from(T).select('id,titulo,operador_nome,operador_email,matricula,nota,aprovado,estagio,responsavel,criador,prazo,updated_at,criado_em,enviado_por,enviado_em,revisado_por,revisado_em,devolucoes,finalizado_em,x:respostas->x').order('updated_at', { ascending: false }).limit(200);
   if (n !== vez) return;
   if (error) { el.innerHTML = `<p class="selo mau">Não foi possível carregar: ${h(error.message)}. Rode supabase/monitoria-v2.sql no SQL Editor.</p>`; return; }
-  lista = data;
-  await gente;
-  if (n !== vez) return;
+  lista = data.map(({ x, ...m }) => ({ ...m, respostas: { x: x || {} } }));
+  sessionStorage.setItem(chave, JSON.stringify(lista));
+  desenhar(el);
+  gente?.then(() => { if (n === vez) desenhar(el); }); // os nomes chegam sem travar a tela
+}
+function desenhar(el) {
   el.innerHTML = `<header class="topo"><h2>Central de monitoria</h2>${gestao() ? '<button class="btn" data-c="fichas">Fichas</button><button class="btn" data-c="acomp">Acompanhamento</button><button class="btn" data-c="qual">Qualidade mensal</button><button class="btn pri" data-c="nova">Nova monitoria</button>' : ''}<button class="btn" data-c="att">Atualizar</button></header>
   <nav class="filtros">${Object.entries(FILTROS).map(([k, [nome, f]]) => `<button data-f="${k}" class="${k === 'atraso' ? 'mau' : ''}"><b>${lista.filter(f).length}</b>${nome}</button>`).join('')}</nav>
   <input type="search" class="procura" placeholder="Operador, matrícula, ficha ou e-mail de quem enviou"><div class="fila"></div>`;
   const pintar = () => {
     el.querySelectorAll('[data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === filtro));
     const r = lista.filter(FILTROS[filtro][1]).filter(m => norm([m.operador_nome, m.operador_email, m.matricula, m.titulo, m.enviado_por, m.responsavel].join(' ')).includes(norm(termo)));
-    el.querySelector('.fila').innerHTML = r.map(m => `<section class="mon ${prazo(m)[0]}"><div class="topo"><div><h3>${h(m.operador_nome)}</h3><small>${h(m.titulo)}${m.matricula ? ', matrícula ' + h(m.matricula) : ''}</small></div><button class="btn" data-id="${m.id}">Abrir</button></div>${ficha(m)}</section>`).join('') || '<p class="muted">Nenhuma monitoria neste filtro.</p>';
+    el.querySelector('.fila').innerHTML = r.slice(0, visiveis).map(m => `<section class="mon ${prazo(m)[0]}"><div class="topo"><div><h3>${h(m.operador_nome)}</h3><small>${h(m.titulo)}${m.matricula ? ', matrícula ' + h(m.matricula) : ''}</small></div><button class="btn" data-id="${m.id}">Abrir</button></div>${ficha(m)}</section>`).join('') || '<p class="muted">Nenhuma monitoria neste filtro.</p>';
+    if (r.length > visiveis) {
+      el.querySelector('.fila').insertAdjacentHTML('beforeend', `<button class="btn" data-mais>Mostrar mais (${r.length - visiveis})</button>`);
+      el.querySelector('[data-mais]').onclick = () => { visiveis += 20; pintar(); };
+    }
     el.querySelectorAll('[data-id]').forEach(b => { b.onclick = () => ver(b.dataset.id); });
   };
   el.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => { filtro = b.dataset.f; pintar(); }; });
@@ -226,17 +238,39 @@ async function nova() {
   tela(`<div class="form"><label>Ficha <select id="f">${f.map((x, i) => `<option value="${i}">${h(x.nome)}</option>`).join('')}</select></label>
   <label>E-mail do operador <input id="oe" type="email" list="ops"></label><datalist id="ops">${[...ops.values()].map(m => `<option value="${h(m.operador_email)}">${h(m.operador_nome)}</option>`).join('')}</datalist>
   <label>Nome do operador <input id="on"></label><label>Matrícula <input id="om"></label><label>Turno <select id="tu"><option value="">—</option><option>Alpha</option><option>Bravo</option><option>Charlie</option><option>Delta</option></select></label>
-  <label>Prazo (vazio = o da ficha) <input id="pz" type="date"></label><label>Quem vai monitorar <select id="mo"><option value="">Eu mesmo</option>${opcoes(eu())}</select></label>
-  <button class="btn pri" data-a="criar">Criar e avaliar</button></div>`);
+  <label>Data da chamada <input id="cd" type="date" max="${hojeISO()}"></label><label>Hora da chamada <input id="ch" type="time" step="1"></label><label>ID da chamada <input id="ci" maxlength="60"></label>
+  <h4>Anexos da chamada</h4><small>Depois de criada a monitoria, os anexos não podem ser alterados.</small>
+  <label>Link de áudio ou vídeo <input id="link" type="url" placeholder="https://…"></label><label>Arquivos de áudio ou imagem (até 5 MB cada) <input id="arq" type="file" accept="audio/*,image/*" multiple></label>
+  <h4>Indicadores (central telefônica / CAD)</h4><div class="kpis">${window.SANA_KPIS.map(([k, t]) => `<label>${t}<input type="number" min="0" step="any" data-kpi="${k}"></label>`).join('')}</div>
+  <label>Prazo (vazio = o da ficha) <input id="pz" type="date"></label><label>Supervisor que dará a 1ª nota <select id="mo"><option value="">Escolha…</option>${opcoes(eu())}</select></label>
+  <button class="btn pri" data-a="criar">Criar e enviar para nota</button></div>`);
   dlg.querySelector('#oe').onchange = e => { const m = ops.get(e.target.value.trim().toLowerCase()); if (m) { dlg.querySelector('#on').value = m.operador_nome; dlg.querySelector('#om').value = m.matricula || ''; } };
   on('[data-a=criar]', async b => {
-    const x = f[v('f')], mo = v('mo').toLowerCase() || eu(), oe = v('oe').toLowerCase();
+    const x = f[v('f')], mo = v('mo').toLowerCase(), oe = v('oe').toLowerCase();
     if (!v('on') || !oe.includes('@')) return alert('Informe nome e e-mail do operador.');
+    if (!v('cd') || !v('ch') || !v('ci')) return alert('Informe data, hora e ID da chamada.');
+    if (!mo) return alert('Escolha o supervisor que dará a 1ª nota.');
+    const link = v('link'), arquivos = [...dlg.querySelector('#arq').files];
+    if (link && !/^https:\/\//i.test(link)) return alert('O link precisa começar com https://');
+    if (arquivos.some(a => !/^(audio|image)\//.test(a.type) || (a.type.startsWith('audio/') && a.size > 5 * 1048576))) return alert('Só imagem ou áudio de até 5 MB. Vídeo: use um link.');
+    const kpi = Object.fromEntries([...dlg.querySelectorAll('[data-kpi]')].filter(e => e.value !== '').map(e => [e.dataset.kpi, +e.value]));
     const d = new Date(); d.setDate(d.getDate() + (x.validade_dias || 0));
     b.disabled = true;
-    const m = ok(await sb.from(T).insert({ titulo: x.nome, modelo: { media: x.media, itens: x.itens }, operador_nome: v('on'), operador_email: oe, matricula: v('om'), respostas: { x: { turno: v('tu') } }, criador: eu(), responsavel: mo, cadeia: mo === eu() ? [] : [eu()], envolvidos: [...new Set([eu(), mo])], estagio: 'Aguardando monitoria', prazo: v('pz') || (x.validade_dias ? d.toLocaleDateString('sv') : null), historico: [{ em: new Date().toISOString(), por: eu(), oque: 'Criou' }] }).select('id').single());
-    ver(m.id);
+    const r = await sb.from(T).insert({ titulo: x.nome, modelo: { media: x.media, itens: x.itens }, operador_nome: v('on'), operador_email: oe, matricula: v('om'), respostas: { x: { turno: v('tu'), data: v('cd'), hora: v('ch'), chamada: v('ci'), kpi } }, criador: eu(), responsavel: mo, cadeia: [eu()], envolvidos: [...new Set([eu(), mo])], estagio: 'Enviado ao Supervisor', prazo: v('pz') || (x.validade_dias ? d.toLocaleDateString('sv') : null), historico: [{ em: new Date().toISOString(), por: eu(), oque: 'Criou e enviou para a 1ª nota de ' + quem(mo) }] }).select('id').single();
+    if (r.error) { b.disabled = false; return alert('Erro: ' + r.error.message); }
+    try { await anexar(r.data.id, link, arquivos); } catch (e) { alert('Monitoria criada, mas um anexo falhou. Anexe de novo na tela seguinte. ' + (e.message || '')); }
+    ver(r.data.id);
   });
+}
+async function anexar(id, link, arquivos) {
+  if (link) ok(await sb.from(AN).insert({ monitoria_id: id, nome: 'Link', tipo: 'link', url: link }));
+  for (const original of arquivos) {
+    const a = await comprimir(original);
+    if (a.size > 5 * 1048576) throw new Error(`${original.name}: maior que 5 MB.`);
+    const p = `${id}/${crypto.randomUUID()}.${a.name.split('.').pop().replace(/\W/g, '')}`;
+    ok(await sb.storage.from(B).upload(p, a, { contentType: a.type }));
+    ok(await sb.from(AN).insert({ monitoria_id: id, nome: original.name.slice(0, 40), tipo: a.type.startsWith('image/') ? 'imagem' : 'audio', path: p }));
+  }
 }
 
 function calcular(mod, r) {
@@ -257,17 +291,12 @@ async function comprimir(file) {
 /* Anexos: gestão abre quando quiser; operador, uma única vez, sem botão de baixar. */
 async function anexos(id) {
   const l = ok(await sb.rpc('anexos_de', { p_monitoria: id })), box = dlg.querySelector('#anx');
+  box.dataset.qtd = l.length;
   box.innerHTML = l.map(a => `<div class="row"><b>${h(a.nome)}</b> <small>${a.tipo}${a.visto_em ? ' · visto pelo operador em ' + new Date(a.visto_em).toLocaleString('pt-BR') : ''}</small>
     ${gestao() || !a.visto_em ? `<button class="btn btn-xs" data-ver="${a.id}">${gestao() ? 'Abrir' : 'Ver (uma única vez)'}</button>` : ''}
-    ${gestao() ? `${a.visto_em ? `<button class="btn btn-xs" data-lib="${a.id}">Liberar de novo</button>` : ''}<button class="btn btn-xs" data-del="${a.id}">Apagar</button>` : ''}</div>`).join('') || 'nenhum';
+    ${gestao() ? `${a.visto_em ? `<button class="btn btn-xs" data-lib="${a.id}">Liberar de novo</button>` : ''}` : ''}</div>`).join('') || 'nenhum';
   on('[data-ver]', b => mostrar(b.dataset.ver, id));
   on('[data-lib]', async b => { ok(await sb.from(AN).update({ visto_em: null }).eq('id', b.dataset.lib)); anexos(id); });
-  on('[data-del]', async b => {
-    if (!confirm('Apagar este anexo?')) return;
-    const a = ok(await sb.from(AN).delete().eq('id', b.dataset.del).select('path').single());
-    if (a.path) ok(await sb.storage.from(B).remove([a.path]));
-    anexos(id);
-  });
 }
 async function mostrar(anexo, id) {
   if (!gestao() && !confirm('Você só poderá abrir este anexo UMA vez. Abrir agora?')) return;
@@ -295,25 +324,31 @@ async function ver(id, refazer) {
   const meu = m.responsavel === eu() && m.estagio !== FIM;
   const operador = meu && m.operador_email === eu() && m.estagio === OP;
   const contestada = meu && m.estagio === 'Contestada';
-  const edita = meu && gestao() && !operador && (!contestada || refazer);
-  const r = m.respostas || {};
-  const envio = comOperador => `<div class="row envio"><label>Enviar para <select id="para"><option value="">${temContas ? 'Escolha a pessoa…' : 'Não foi possível carregar as contas'}</option>${comOperador ? `<optgroup label="Operador avaliado"><option value="${h(m.operador_email)}">${h(m.operador_nome)} — Operador avaliado</option></optgroup>` : ''}${opcoes(eu())}</select></label><button class="btn pri" data-do="enviar">Enviar</button></div>`;
+  const r = m.respostas || {}, x = r.x || {}, n1 = x.n1, alerta = meu && gestao() && !!x.alerta && !contestada;
+  const edita = meu && gestao() && !operador && !alerta && (!contestada || refazer);
+  const etapa = !['Enviado ao Supervisor', 'Aguardando monitoria'].includes(m.estagio) ? 0 : n1 ? 2 : 1;
+  const completar = m.criador === eu() && m.historico.length === 1; // só se o envio falhou na criação
   tela(`<h3>${h(m.titulo)} — ${h(m.operador_nome)}</h3>${ficha(m)}
   <h4>Anexos</h4><div id="anx">Carregando…</div>
-  ${edita ? '<div class="row"><input id="link" placeholder="Link de áudio ou vídeo (https://…)" size="34"><input id="arq" type="file" accept="audio/*,image/*"><button class="btn" data-a="anexar">Anexar</button></div>' : ''}
+  ${completar ? '<div class="row" id="completar" hidden><input id="link" placeholder="Link (https://…)"><input id="arq" type="file" accept="audio/*,image/*" multiple><button class="btn" data-a="anexar">Anexar</button></div>' : ''}
+  ${x.n2 ? `<p class="selo ${x.alerta ? 'mau' : ''}">1ª nota: ${n1.nota} (${h(quem(n1.por))}) · 2ª nota: ${x.n2.nota} (${h(quem(x.n2.por))})${x.alerta ? ' · ALERTA: diferença maior que 15 pontos' : ''}</p>` : ''}
   <p>Nota atual: <b id="nota">${m.nota ?? '—'}</b> (média ${m.modelo.media}) ${m.nota == null ? '' : '· ' + SanaFichas.classe(+m.nota)}</p>
   ${edita ? '<button class="btn" data-a="tudo">✔ Marcar tudo SIM</button>' : ''}
   <table>${SanaFichas.blocos(m.modelo.itens).map(g => `<tr><th colspan="2">${h(g.cat)}</th></tr>` + g.itens.map(i => `<tr><td>${h(i.t)} <small class="${i.elim ? 'late' : ''}">${i.elim ? 'ELIMINATÓRIA' : i.pts + ' pts'}</small>${i.desc ? `<br><small>${h(i.desc)}</small>` : ''}</td><td><select data-n="${i.n}" ${edita ? '' : 'disabled'}>${[['', '—'], ['sim', i.elim ? 'SIM (não ocorreu)' : 'SIM'], ['nao', i.elim ? 'NÃO (ocorreu: zera)' : 'NÃO'], ['na', 'N/A']].map(([a, b]) => `<option value="${a}" ${r[i.n] === a ? 'selected' : ''}>${b}</option>`).join('')}</select></td></tr>`).join('')).join('')}</table>
-  <h4>Auditoria e devolutiva</h4>${campos(r.x || {}, edita)}
+  <h4>Auditoria e devolutiva</h4>${campos(x, edita)}
   <h4>Histórico</h4><ul class="linha">${(m.historico || []).map(x => `<li><b>${h(x.oque)}</b><small>${h(x.por)}, ${dt(x.em)}</small>${x.obs ? `<q>${h(x.obs)}</q>` : ''}${rubrica(x)}</li>`).join('')}</ul>
   ${meu ? '<textarea id="obs" rows="2" style="width:100%" placeholder="Comentário / motivo"></textarea>' : ''}<div class="row">
-  ${edita ? envio(true) + '<small class="nota-envio">Para o operador: ele aprova ou contesta. Para a gestão: com tudo respondido vai para revisão; faltando resposta, a pessoa assume a monitoria.</small><button class="btn" data-do="salvar">Salvar rascunho</button>' : ''}
+  ${edita && etapa === 1 ? `<label>2ª nota por <select id="para"><option value="">${temContas ? 'Grupo de supervisão…' : 'Não foi possível carregar as contas'}</option>${opcoes(eu())}</select></label><button class="btn pri" data-do="n1">Dar 1ª nota e repassar</button>` : ''}
+  ${edita && etapa === 2 ? '<button class="btn pri" data-do="n2">Dar 2ª nota e comparar</button>' : ''}
+  ${edita && !etapa ? '<button class="btn pri" data-do="operador">Enviar ao operador</button>' : ''}
+  ${edita ? '<button class="btn" data-do="salvar">Salvar rascunho</button>' : ''}
+  ${alerta ? '<button class="btn pri" data-do="liberar">Enviar ao operador com justificativa</button><button class="btn" data-do="rever">Devolver ao 1º avaliador</button>' : ''}
   ${operador ? '<button class="btn pri" data-do="aprovar">Aprovar</button><button class="btn" data-do="contestar">Contestar</button>' : ''}
-  ${contestada && !refazer ? `<button class="btn pri" data-do="finalizar">Manter e finalizar</button><button class="btn" data-do="refazer">Refazer</button>${envio(false)}` : ''}
+  ${contestada && !refazer ? '<button class="btn pri" data-do="finalizar">Registrar feedback e finalizar</button><button class="btn" data-do="refazer">Refazer</button>' : ''}
   ${['gerente', 'suporte', 'desenvolvedor'].includes(role) ? '<button class="btn" data-a="excluir" style="margin-left:auto;color:#dc2626">Excluir monitoria</button>' : ''}</div>`);
   const respostas = () => ({ ...Object.fromEntries([...dlg.querySelectorAll('select[data-n]')].map(s => [s.dataset.n, s.value])), x: Object.fromEntries([...dlg.querySelectorAll('[data-x]')].map(e => [e.dataset.x, e.value.trim()])) });
   if (edita) dlg.querySelectorAll('[data-n]').forEach(s => { s.onchange = () => { dlg.querySelector('#nota').textContent = calcular(m.modelo, respostas()).nota; }; });
-  anexos(id);
+  anexos(id).then(() => { const c = dlg.querySelector('#completar'); if (c) c.hidden = +dlg.querySelector('#anx').dataset.qtd > 0; });
   on('[data-a=tudo]', () => { const l = [...dlg.querySelectorAll('select[data-n]')];
     if (l.some(s => s.value === 'nao' || s.value === 'na') && !confirm('Já há respostas NÃO ou N/A. Substituir todas por SIM?')) return;
     l.forEach(s => { s.value = 'sim'; }); dlg.querySelector('#nota').textContent = calcular(m.modelo, respostas()).nota; });
@@ -327,50 +362,57 @@ async function ver(id, refazer) {
     abrir();
   });
   on('[data-a=anexar]', async b => {
-    const link = v('link'), file = dlg.querySelector('#arq').files[0];
     b.disabled = true;
-    if (/^https:\/\//i.test(link)) ok(await sb.from(AN).insert({ monitoria_id: id, nome: 'Link', tipo: 'link', url: link }));
-    if (file) {
-      const f = await comprimir(file);
-      if (!/^(audio|image)\//.test(f.type) || f.size > 5 * 1048576) { b.disabled = false; return alert('Só imagem ou áudio de até 5 MB. Vídeo: use um link.'); }
-      const p = `${id}/${crypto.randomUUID()}.${f.name.split('.').pop().replace(/\W/g, '')}`;
-      ok(await sb.storage.from(B).upload(p, f, { contentType: f.type }));
-      ok(await sb.from(AN).insert({ monitoria_id: id, nome: file.name.slice(0, 40), tipo: f.type.startsWith('image/') ? 'imagem' : 'audio', path: p }));
-    }
-    b.disabled = false; dlg.querySelector('#link').value = ''; dlg.querySelector('#arq').value = ''; anexos(id);
+    const link = v('link');
+    try { await anexar(id, /^https:\/\//i.test(link) ? link : '', [...dlg.querySelector('#arq').files]); ver(id); } catch (e) { b.disabled = false; alert(e.message); }
   });
   on('[data-do]', async b => {
-    let a = b.dataset.do; if (a === 'refazer') return ver(id, true);
-    const para = v('para').toLowerCase(), obs = v('obs'), cadeia = [...m.cadeia];
+    const a = b.dataset.do; if (a === 'refazer') return ver(id, true);
+    const para = v('para').toLowerCase(), obs = v('obs');
     const rs = edita ? respostas() : null, completo = rs && m.modelo.itens.every((_, n) => rs[n]);
-    if (a === 'enviar') {
-      if (!para) return alert('Escolha para quem enviar.');
-      a = !edita ? 'devolver' : para === m.operador_email ? 'operador' : completo ? 'revisar' : 'passar';
-    }
-    if (a === 'contestar' && !obs) return alert('Escreva o motivo.');
-    const u = {};
-    if (edita) {
-      if (a === 'operador' && !completo) return alert('Responda todas as perguntas.');
-      if (rs.x.dur && seg(rs.x.dur) == null) return alert('Duração no formato mm:ss, por exemplo 01:25.');
-      // providência sugerida pela nota, se o avaliador não escolheu
-      if ((a === 'operador' || a === 'revisar') && !rs.x.providencia) {
-        const c = calcular(m.modelo, rs), zero = m.modelo.itens.some((i, n) => i.elim && rs[n] === 'nao');
-        rs.x.providencia = PROVIDENCIAS[zero ? 1 : c.nota < 75 ? 2 : c.nota < 90 ? 1 : 0];
-      }
-      Object.assign(u, { respostas: rs }, completo ? calcular(m.modelo, rs) : { nota: null, aprovado: null });
-    }
-    const [estagio, resp, oque] = {
-      salvar: [m.estagio, eu(), 'Salvou'], passar: ['Aguardando monitoria', para, 'Passou para ' + quem(para)],
-      operador: [OP, m.operador_email, 'Enviou ao operador'], revisar: ['Enviado ao Supervisor', para, 'Enviou para revisão de ' + quem(para)],
-      aprovar: [FIM, null, 'Operador aprovou'], contestar: ['Contestada', cadeia.at(-1) || m.criador, 'Contestou'],
-      devolver: ['Contestada', para, 'Encaminhou a contestação para ' + quem(para)], finalizar: [FIM, null, 'Finalizou']
+    if (['n1', 'n2', 'operador'].includes(a) && !completo) return alert('Responda todas as perguntas.');
+    if (a === 'n1' && !para) return alert('Escolha quem dará a 2ª nota.');
+    if (['contestar', 'finalizar', 'liberar'].includes(a) && !obs) return alert(a === 'finalizar' ? 'Escreva o feedback.' : 'Escreva o motivo.');
+    if (rs?.x.dur && seg(rs.x.dur) == null) return alert('Duração no formato mm:ss, por exemplo 01:25.');
+
+    const novoX = { ...x, ...rs?.x };
+    let respostasNovas = rs ? { ...rs, x: novoX } : r, nota = m.nota, aprovado = m.aprovado;
+    let [estagio, resp, oque] = {
+      salvar: [m.estagio, eu(), 'Salvou'], n1: ['Enviado ao Supervisor', para, 'Deu a 1ª nota e repassou para ' + quem(para)],
+      n2: [OP, m.operador_email, 'Deu a 2ª nota e enviou ao operador'], operador: [OP, m.operador_email, 'Enviou ao operador'],
+      liberar: [OP, m.operador_email, 'Liberou ao operador apesar da divergência'], rever: ['Enviado ao Supervisor', n1?.por, 'Devolveu ao 1º avaliador'],
+      aprovar: [FIM, null, 'Operador aprovou'], contestar: ['Contestada', n1?.por || m.cadeia.at(-1) || m.criador, 'Contestou'],
+      finalizar: [FIM, null, 'Registrou o feedback e finalizou']
     }[a];
+
+    const zerou = respostasDe => m.modelo.itens.some((i, n) => i.elim && respostasDe[n] === 'nao');
+    const concluir = segunda => { // nota oficial = média das duas avaliações
+      nota = Math.round((n1.nota + novoX.n2.nota) * 5) / 10;
+      aprovado = nota >= m.modelo.media && !zerou(n1.r) && !zerou(segunda);
+      novoX.alerta = false;
+    };
+    if (a === 'n1') {
+      novoX.n1 = { por: eu(), nota: calcular(m.modelo, rs).nota, r: Object.fromEntries(m.modelo.itens.map((_, n) => [n, rs[n]])) };
+      respostasNovas = { x: novoX }; nota = null; aprovado = null; // a 2ª avaliação é feita às cegas
+    } else if (a === 'n2') {
+      novoX.n2 = { por: eu(), nota: calcular(m.modelo, rs).nota };
+      if (Math.abs(n1.nota - novoX.n2.nota) > 15) {
+        novoX.alerta = true; [estagio, resp, oque] = [m.estagio, eu(), 'Deu a 2ª nota: divergência em alerta'];
+        nota = null; aprovado = null;
+      } else concluir(rs);
+    } else if (a === 'liberar') concluir(r);
+    else if (a === 'rever') { delete novoX.n2; delete novoX.alerta; delete novoX.n1; respostasNovas = { ...n1.r, x: novoX }; nota = null; aprovado = null; }
+    else if (a === 'operador') ({ nota, aprovado } = calcular(m.modelo, rs));
+
+    if (estagio === OP && !novoX.providencia) {
+      novoX.providencia = PROVIDENCIAS[aprovado === false && zerou(respostasNovas) ? 1 : nota < 75 ? 2 : nota < 90 ? 1 : 0];
+    }
     let visto;
     if (a !== 'salvar' && !(visto = await assinar(oque))) return;
-    if (a === 'operador') cadeia.push(eu());
-    if (['passar', 'revisar', 'devolver'].includes(a)) cadeia.at(-1) === para ? cadeia.pop() : cadeia.push(eu());
-    if (a === 'contestar') cadeia.pop();
-    ok(await sb.from(T).update({ ...u, estagio, responsavel: resp, cadeia, envolvidos: [...new Set([...m.envolvidos, resp].filter(Boolean))], historico: [...m.historico, { em: new Date().toISOString(), por: eu(), oque, obs, ...visto }], updated_at: new Date().toISOString() }).eq('id', id).select('id').single());
+    b.disabled = true;
+    const s = await sb.from(T).update({ respostas: respostasNovas, nota, aprovado, estagio, responsavel: resp, cadeia: resp && resp !== eu() ? [...m.cadeia, eu()] : m.cadeia, envolvidos: [...new Set([...m.envolvidos, resp].filter(Boolean))], historico: [...m.historico, { em: new Date().toISOString(), por: eu(), oque, obs, ...visto }], updated_at: new Date().toISOString() }).eq('id', id).select('id').single();
+    if (s.error) { b.disabled = false; return alert('Erro: ' + s.error.message); }
+    if (a === 'n2' && novoX.alerta) { alert('Alerta: as notas diferem em mais de 15 pontos.'); return ver(id); }
     a === 'salvar' ? ver(id) : abrir();
   });
 }

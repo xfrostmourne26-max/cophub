@@ -90,7 +90,6 @@ const limpo = (v) => {
   return VAZIO.test(s) ? '' : s.slice(0, 700);
 };
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const lista = (v) => [].concat(v || []).filter(Boolean);
 
 let equipeCache = null;
@@ -148,6 +147,51 @@ function contextoLore(txt) {
   return L.join('\n');
 }
 
+// Busca de pessoas tolerante a acentos, letras dobradas e um erro de digitação.
+const COMUNS = new Set(['de', 'da', 'do', 'dos', 'das', 'que', 'uma', 'com', 'para', 'por', 'sobre', 'quem']);
+const simples = (s) => norm(s).replace(/(.)\1+/g, '$1').replace(/y/g, 'i').replace(/th/g, 't');
+function quase(a, b) {
+  if (a === b) return true;
+  if (a.length < 5 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (a[i] === b[i]) i++;
+  return [[1, 1], [1, 0], [0, 1]].some(([x, y]) => a.slice(i + x) === b.slice(i + y));
+}
+function acharPessoas(texto) {
+  const termos = [...new Set(norm(texto).split(/[^a-z0-9]+/).filter((t) => t.length >= 3 && !COMUNS.has(t)).map(simples))];
+  const notas = carregarStaff().map((p) => {
+    const nomes = simples(`${p.nome}`).split(/\s+/);
+    const apelido = simples(p.apelido || '');
+    let pontos = 0;
+    let primeiro = false;
+    for (const t of termos) {
+      if (quase(t, nomes[0]) || (apelido && quase(t, apelido))) { pontos += 3; primeiro = true; }
+      else if (nomes.slice(1).some((n) => quase(t, n))) pontos += 1;
+    }
+    return { p, pontos, primeiro };
+  }).filter((n) => n.pontos);
+  const comPrimeiro = notas.filter((n) => n.primeiro);
+  return (comPrimeiro.length ? comPrimeiro : notas).sort((a, b) => b.pontos - a.pontos);
+}
+
+const contaPermitida = (usuario) => {
+  const dominios = (process.env.ALLOWED_EMAIL_DOMAINS || '').split(',').map((d) => d.trim().toLowerCase()).filter(Boolean);
+  return !dominios.length || dominios.includes(String(usuario?.email || '').toLowerCase().split('@')[1]);
+};
+
+// "Quem é fulano?" sai direto do cadastro, sem depender da IA.
+function respostaDireta(texto, usuario) {
+  const m = norm(texto).trim().match(/^(?:capi[,!]?\s+)?(?:quem (?:e|eh)|(?:me )?(?:fala|conta)(?: mais)? (?:sobre|do|da)|(?:voce )?conhece|curiosidades? (?:sobre|do|da|de))\s+(?:[oa]\s+)?([a-z ]{3,60})[?!. ]*$/);
+  if (!m || !contaPermitida(usuario)) return null;
+  const achados = acharPessoas(m[1]);
+  if (!achados.length) return null;
+  const melhores = achados.filter((a) => a.pontos === achados[0].pontos);
+  if (melhores.length > 1) return `Encontrei mais de uma pessoa: ${melhores.map((a) => a.p.nome).join(', ')}. De quem você quer saber?`;
+  const p = melhores[0].p;
+  const equipes = lista(p.equipes);
+  return `${p.nome}${p.cargo ? ` é ${p.cargo}` : ''}${equipes.length ? ` (${equipes.length > 3 ? 'todas as equipes' : equipes.join(' e ')})` : ''}. ${[p.sobre, ...lista(p.curiosidades)].filter(Boolean).join(' ') || 'Ainda não tenho curiosidades sobre essa pessoa.'}`.slice(0, 1200);
+}
+
 function contextoStaff(usuario, textoRecente) {
   const staff = carregarStaff();
   const dominios = (process.env.ALLOWED_EMAIL_DOMAINS || '').split(',').map((d) => d.trim().toLowerCase()).filter(Boolean);
@@ -156,10 +200,7 @@ function contextoStaff(usuario, textoRecente) {
   const txt = norm(textoRecente);
   const eu = staff.find((p) => email && String(p.email || '').toLowerCase() === email) ||
     staff.find((p) => usuario?.name && norm(p.nome) === norm(usuario.name));
-  const citados = staff.filter((p) => p !== eu && [p.nome, p.apelido].filter(Boolean).some((n) => {
-    const nn = norm(n);
-    return nn.length >= 4 && (txt.includes(nn) || nn.split(/\s+/).some((t) => t.length >= 4 && new RegExp(`\\b${esc(t)}\\b`).test(txt)));
-  })).slice(0, 3);
+  const citados = acharPessoas(textoRecente).map((a) => a.p).filter((p) => p !== eu).slice(0, 4);
   const times = [...new Set(staff.flatMap((p) => lista(p.equipes)))];
   const timesCitados = times.filter((t) => norm(t).length >= 3 && txt.includes(norm(t))).slice(0, 2);
 
@@ -195,32 +236,34 @@ function contextoBase() {
   } catch (_) { return ''; }
 }
 
+// Até 3 tentativas: sobrecarga, demora e resposta vazia do Gemini costumam passar na seguinte.
 async function chamarGemini(system, contents) {
   const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 12_000);
-  const r = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-    {
-      method: 'POST',
-      signal: ctrl.signal,
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents,
-        generationConfig: { responseMimeType: 'application/json' }
-      })
-    }
-  ).finally(() => clearTimeout(timer));
-  if (!r.ok) return { erro: r.status };
-  const data = await r.json();
-  const parts = data?.candidates?.[0]?.content?.parts || [];
-  const raw = parts.find((p) => p?.text && !p.thought)?.text || parts.find((p) => p?.text)?.text || '{}';
-  try {
-    return { json: JSON.parse(raw) };
-  } catch (_) {
-    return { raw };
+  const limite = Date.now() + 25_000;
+  let erro = 'timeout';
+  for (let tentativa = 1; tentativa <= 3 && limite - Date.now() > 2000; tentativa++) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(Math.min(9000, limite - Date.now())),
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { responseMimeType: 'application/json' } })
+      });
+      if (r.ok) {
+        const parts = (await r.json())?.candidates?.[0]?.content?.parts || [];
+        const raw = parts.find((p) => p?.text && !p.thought)?.text || parts.find((p) => p?.text)?.text;
+        if (raw) {
+          try { return { json: JSON.parse(raw) }; } catch (_) { return { raw }; }
+        }
+        erro = 'vazio';
+      } else {
+        erro = r.status;
+        if (r.status !== 429 && r.status < 500) break;
+      }
+    } catch (_) { erro = 'rede'; }
+    await new Promise((ok) => setTimeout(ok, 500 * tentativa));
   }
+  return { erro };
 }
 
 // Dúvidas frequentes do Suporte: o mesmo arquivo do site (ele grava em window).
@@ -251,6 +294,9 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   if (!originOk) return res.status(403).json({ error: 'origin' });
+  const ultima = req.body?.mode ? '' : String([].concat(req.body?.messages || []).at(-1)?.text || '');
+  const direta = respostaDireta(ultima, req.body?.usuario);
+  if (direta) return res.status(200).json({ reply: direta, actions: [] });
   if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: 'config', detail: 'GEMINI_API_KEY ausente' });
   if (rateLimited(String(req.headers['x-forwarded-for'] || '').split(',')[0] || 'x')) return res.status(429).json({ error: 'rate' });
 
