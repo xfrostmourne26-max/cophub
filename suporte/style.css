@@ -36,3 +36,9 @@
 
 .faq-fig{margin:12px 0}.faq-fig img{max-width:100%;border-radius:8px;border:1px solid #8884}
 .faq-resp .faq-link{display:inline-block;margin-right:12px}
+
+.faq-grupo { margin-top: 10px; font-size: 0.82rem; color: var(--texto-secundario); }
+.faq-grupo:first-child { margin-top: 0; }
+.faq-plataforma { align-self: flex-start; display: flex; flex-direction: column; gap: 2px; padding: 9px 14px; border: 1px solid var(--btn-primario); border-radius: var(--radius-borda-btn); color: var(--btn-primario); text-decoration: none; }
+.faq-plataforma:hover { background: var(--bg-input-hover); }
+.faq-plataforma span { font-size: 0.78rem; color: var(--texto-secundario); }

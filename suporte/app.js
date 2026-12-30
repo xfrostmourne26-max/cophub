@@ -3,6 +3,8 @@ import { abrirChatSuporte } from '/shared/teams-tab.js';
 
 const $ = (id) => document.getElementById(id);
 const norm = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+// Palavras comuns que não ajudam a achar a dúvida ("não consigo entrar no..." etc.).
+const IGNORAR = new Set('meu minha nao consigo do da de no na em um uma com para como que os as ao eu esta to ta'.split(' '));
 const LISTA = (Array.isArray(window.COPHUB_DUVIDAS) ? window.COPHUB_DUVIDAS : [])
   .filter((d) => d && d.pergunta && d.resposta)
   .map((d) => ({ ...d, _n: norm([d.pergunta, d.resposta, ...(d.palavrasChave || [])].join(' ')), _p: norm(d.pergunta) }));
@@ -47,18 +49,29 @@ function cartaoDe(d) {
     a.href = d.link.href;
     corpo.append(a);
   }
+  // Service Point / RHConnecta: só aparecem aqui, depois da orientação.
+  for (const chave of d.plataformas || []) {
+    const p = window.COPHUB_PLATAFORMAS?.[chave];
+    if (!p) continue;
+    const a = el('a', 'faq-plataforma');
+    a.href = p.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.append(el('b', '', `Abrir o ${p.nome} ↗`), el('span', '', p.desc));
+    corpo.append(a);
+  }
   det.append(corpo);
   return det;
 }
 
 function pontuar(d, termos, frase) {
-  if (!termos.every((t) => d._n.includes(t))) return 0;
+  // Termos curtos (va, vt, vr) só valem como palavra inteira, senão batem no meio de outras.
+  const tem = (t) => (t.length > 2 ? d._n.includes(t) : new RegExp(`\\b${t}\\b`).test(d._n));
+  if (!termos.every(tem)) return 0;
   return (d._p.includes(frase) ? 10 : 0) + termos.filter((t) => d._p.includes(t)).length * 3 + 1;
 }
 
 function desenhar() {
   const q = $('duvida').value;
-  const termos = norm(q).split(/\s+/).filter((t) => t.length > 1);
+  const termos = norm(q).split(/\s+/).filter((t) => t.length > 1 && !IGNORAR.has(t));
   const box = $('lista-faq');
   box.replaceChildren();
 
@@ -74,7 +87,13 @@ function desenhar() {
   }
 
   if (!itens.length) box.append(el('p', 'vazio', termos.length ? 'Sem resultados.' : 'Ainda não há dúvidas cadastradas.'));
+  let grupo = '';
   itens.forEach((d, i) => {
+    // Títulos de grupo só na lista completa; na busca a ordem é por relevância.
+    if (!termos.length && d.categoria && d.categoria !== grupo) {
+      grupo = d.categoria;
+      box.append(el('h3', 'faq-grupo', grupo));
+    }
     const c = cartaoDe(d);
     if (termos.length && i === 0) c.open = true;   // abre a melhor resposta
     box.append(c);

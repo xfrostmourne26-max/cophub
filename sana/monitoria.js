@@ -1,6 +1,9 @@
 /* Monitorias de Qualidade: fichas, fluxo entre responsáveis, contestação e anexos. */
 (() => {
 const T = 'MONITORIAS', M = 'MONITORIA_MODELOS', B = 'monitorias', AN = 'MONITORIA_ANEXOS';
+const EQ = 'OPERADOR_EQUIPE', EQUIPES = ['Alpha', 'Bravo', 'Charlie', 'Delta'];
+/* Horário de cada equipe: o mesmo de TURNOS em api/_equipe.js. */
+const TURNOS = { Alpha: '00:00 às 06:20', Bravo: '06:00 às 12:20', Charlie: '12:00 às 18:20', Delta: '18:00 às 00:20' };
 const OP = 'Aguardando o retorno do operador', FIM = 'Finalizada';
 const h = escapeHtml, eu = () => user.email.toLowerCase(), gestao = () => CARGOS_GESTAO.includes(role);
 const atrasada = m => m.prazo && m.estagio !== FIM && m.prazo < hojeISO();
@@ -67,7 +70,7 @@ function ficha(m) {
   const [cls, txt] = prazo(m);
   const rev = m.revisado_por ? `Revisada por ${h(quem(m.revisado_por))} em ${dt(m.revisado_em)}` : m.estagio === 'Enviado ao Supervisor' ? 'Aguardando revisão' : 'Sem revisão';
   return `<ol class="etapas">${etapas}</ol><p class="selos"><span class="selo ${cls}">${txt}</span><span class="selo ${m.estagio === 'Contestada' ? 'mau' : ''}">${h(m.estagio)}</span>${m.devolucoes ? `<span class="selo alerta">Voltou ${m.devolucoes}×</span>` : ''}</p>
-  <dl><div><dt>Operador avaliado</dt><dd><b>${h(m.operador_nome)}</b></dd></div><div><dt>E-mail</dt><dd>${h(m.operador_email || '—')}</dd></div><div><dt>Matrícula</dt><dd>${h(m.matricula || '—')}</dd></div>${m.respostas?.x?.turno ? `<div><dt>Turno</dt><dd>${h(m.respostas.x.turno)}</dd></div>` : ''}${m.respostas?.x?.chamada ? `<div><dt>Chamada</dt><dd>${h(m.respostas.x.chamada)} · ${h((m.respostas.x.data || '').split('-').reverse().join('/'))} ${h(m.respostas.x.hora || '')}</dd></div>` : ''}<div><dt>Com quem está</dt><dd>${m.estagio === FIM ? 'Encerrada' : h(quem(m.responsavel))}</dd></div><div><dt>Enviada por</dt><dd>${h(quem(m.enviado_por))}, ${dt(m.enviado_em)}</dd></div>
+  <dl><div><dt>Nome completo do operador</dt><dd><b>${h(m.operador_nome)}</b></dd></div><div><dt>E-mail</dt><dd>${h(m.operador_email || '—')}</dd></div><div><dt>Matrícula</dt><dd>${h(m.matricula || '—')}</dd></div><div><dt>Equipe</dt><dd>${h(m.respostas?.x?.turno || '—')}</dd></div><div><dt>Turno</dt><dd>${TURNOS[m.respostas?.x?.turno] || '—'}</dd></div>${m.respostas?.x?.chamada ? `<div><dt>Chamada</dt><dd>${h(m.respostas.x.chamada)} · ${h((m.respostas.x.data || '').split('-').reverse().join('/'))} ${h(m.respostas.x.hora || '')}</dd></div>` : ''}<div><dt>Com quem está</dt><dd>${m.estagio === FIM ? 'Encerrada' : h(quem(m.responsavel))}</dd></div><div><dt>Enviada por</dt><dd>${h(quem(m.enviado_por))}, ${dt(m.enviado_em)}</dd></div>
   <div><dt>Criada por</dt><dd>${h(quem(m.criador))}, ${dt(m.criado_em)}</dd></div><div><dt>Revisão</dt><dd>${rev}</dd></div>
   <div><dt>Nota</dt><dd>${m.nota == null ? 'Sem nota' : `${m.nota} ${m.aprovado ? '(aprovado)' : '(reprovado)'}`}</dd></div><div><dt>Última movimentação</dt><dd>${dt(m.updated_at)}</dd></div></dl>`;
 }
@@ -121,7 +124,7 @@ function abrir() { if (dlg?.open) return dlg.close(); return central(); }
 
 /* Dados da auditoria e devolutiva: ficam em respostas.x (sem coluna nova). */
 const PROVIDENCIAS = ['Manutenção na escala / Elogio', 'Feedback corretivo em sala', 'Trilha de reciclagem técnica'];
-const CAMPOS = [['rua', 'Rua ausente no SADE (se houver)'], ['protocolo', 'Protocolo CAD'], ['turno', 'Turno', ['Alpha', 'Bravo', 'Charlie', 'Delta']], ['data', 'Data da ligação', 'date'], ['dur', 'Duração (mm:ss)'], ['periodo', 'Período', ['Dia útil', 'Fim de semana / Pico']], ['tipo', 'Tipo', ['Áudio retrospectivo', 'Tempo real (escuta ativa)']], ['fortes', 'Pontos fortes e não conformidades', 'area'], ['acao', 'Ação corretiva acordada', 'area'], ['providencia', 'Providência gerencial', PROVIDENCIAS]];
+const CAMPOS = [['rua', 'Rua ausente no SADE (se houver)'], ['protocolo', 'Protocolo CAD'], ['turno', 'Equipe', EQUIPES], ['data', 'Data da ligação', 'date'], ['dur', 'Duração (mm:ss)'], ['periodo', 'Período', ['Dia útil', 'Fim de semana / Pico']], ['tipo', 'Tipo', ['Áudio retrospectivo', 'Tempo real (escuta ativa)']], ['fortes', 'Pontos fortes e não conformidades', 'area'], ['acao', 'Ação corretiva acordada', 'area'], ['providencia', 'Providência gerencial', PROVIDENCIAS]];
 const campos = (x, edita) => `<div class="form">${CAMPOS.map(([k, nome, t]) => {
   const a = `data-x="${k}" ${edita ? '' : 'disabled'}`, val = h(x[k] || '');
   return `<label>${nome}${Array.isArray(t) ? `<select ${a}><option value="">—</option>${t.map(o => `<option ${x[k] === o ? 'selected' : ''}>${o}</option>`).join('')}</select>` : t === 'area' ? `<textarea rows="3" ${a}>${val}</textarea>` : `<input type="${t || 'text'}" value="${val}" ${a}>`}</label>`;
@@ -182,7 +185,7 @@ async function acompanhamento(email, mesIni) {
   let pedido = 0;
   const gerar = async () => {
     const n = ++pedido; box.textContent = 'Carregando…';
-    const todas = ok(await sb.from(T).select('id,matricula,nota,modelo,respostas,criado_em').eq('operador_email', v('op')).order('criado_em', { ascending: false }).limit(200));
+    const todas = ok(await sb.from(T).select('id,operador_email,matricula,nota,modelo,respostas,criado_em').eq('operador_email', v('op')).order('criado_em', { ascending: false }).limit(200));
     if (n !== pedido) return;
     const l = todas.map(m => ({ ...m, x: m.respostas?.x || {} })).map(m => ({ ...m, dia: m.x.data || new Date(m.criado_em).toLocaleDateString('sv') })).filter(m => m.nota != null && m.dia.startsWith(v('mes')));
     if (!l.length) return (box.innerHTML = '<p>Nenhuma monitoria avaliada neste mês.</p>');
@@ -196,7 +199,8 @@ async function acompanhamento(email, mesIni) {
     }));
     const juntar = k => l.filter(m => m.x[k]).map(m => `<li>${h(m.x[k])}</li>`).join('') || '<li>—</li>';
     box.innerHTML = `<h3>Ficha de Acompanhamento Individual — ${h(ops.get(v('op')))}</h3>
-      <p>Matrícula: ${h(l[0].matricula || '—')} · Período: ${v('mes').split('-').reverse().join('/')} · Auditorias: ${l.length}</p>
+      <p>E-mail: ${h(l[0].operador_email)} · Matrícula: ${h(l[0].matricula || '—')} · Equipe: ${h(l[0].x.turno || '—')} · Turno: ${TURNOS[l[0].x.turno] || '—'}</p>
+      <p>Período: ${v('mes').split('-').reverse().join('/')} · Auditorias: ${l.length}</p>
       <p><b>Média: ${geral} / 100</b> (${SanaFichas.classe(geral)}) · TMA: ${tempos.length ? mmss(Math.round(media(tempos))) : '—'}</p>
       <p><b>Tolerância zero:</b> ${zeros.length ? h(zeros.join('; ')) : 'Nenhuma'}</p>
       <table><tr><th>Bloco</th><th>Aproveitamento</th></tr>${Object.entries(soma).map(([c, [a, b]]) => `<tr><td>${h(c)}</td><td>${b ? Math.round(a / b * 100) + '%' : '—'}</td></tr>`).join('')}</table>
@@ -234,20 +238,22 @@ async function fichas(id) {
 async function nova() {
   const f = [...await carregarFichas(), SanaFichas.PADRAO];
   await carregarPessoas();
+  const equipeDe = new Map(((await sb.from(EQ).select('email,equipe')).data || []).map(e => [e.email, e.equipe]));
   const ops = new Map([...pessoas.filter(p => p.nome).map(p => [p.email, { operador_email: p.email, operador_nome: p.nome }]), ...lista.filter(m => m.operador_email).map(m => [m.operador_email, m])]);
   tela(`<div class="form"><label>Ficha <select id="f">${f.map((x, i) => `<option value="${i}">${h(x.nome)}</option>`).join('')}</select></label>
   <label>E-mail do operador <input id="oe" type="email" list="ops"></label><datalist id="ops">${[...ops.values()].map(m => `<option value="${h(m.operador_email)}">${h(m.operador_nome)}</option>`).join('')}</datalist>
-  <label>Nome do operador <input id="on"></label><label>Matrícula <input id="om"></label><label>Turno <select id="tu"><option value="">—</option><option>Alpha</option><option>Bravo</option><option>Charlie</option><option>Delta</option></select></label>
+  <label>Nome completo do operador <input id="on"></label><label>Matrícula <input id="om"></label><label>Equipe do operador <select id="tu"><option value="">Escolha…</option>${EQUIPES.map(e => `<option value="${e}">${e} — turno das ${TURNOS[e]}</option>`).join('')}</select></label>
   <label>Data da chamada <input id="cd" type="date" max="${hojeISO()}"></label><label>Hora da chamada <input id="ch" type="time" step="1"></label><label>ID da chamada <input id="ci" maxlength="60"></label>
   <h4>Anexos da chamada</h4><small>Depois de criada a monitoria, os anexos não podem ser alterados.</small>
   <label>Link de áudio ou vídeo <input id="link" type="url" placeholder="https://…"></label><label>Arquivos de áudio ou imagem (até 5 MB cada) <input id="arq" type="file" accept="audio/*,image/*" multiple></label>
   <h4>Indicadores (central telefônica / CAD)</h4><div class="kpis">${window.SANA_KPIS.map(([k, t]) => `<label>${t}<input type="number" min="0" step="any" data-kpi="${k}"></label>`).join('')}</div>
   <label>Prazo (vazio = o da ficha) <input id="pz" type="date"></label><label>Supervisor que dará a 1ª nota <select id="mo"><option value="">Escolha…</option>${opcoes(eu())}</select></label>
   <button class="btn pri" data-a="criar">Criar e enviar para nota</button></div>`);
-  dlg.querySelector('#oe').onchange = e => { const m = ops.get(e.target.value.trim().toLowerCase()); if (m) { dlg.querySelector('#on').value = m.operador_nome; dlg.querySelector('#om').value = m.matricula || ''; } };
+  dlg.querySelector('#oe').onchange = e => { const email = e.target.value.trim().toLowerCase(), m = ops.get(email); dlg.querySelector('#tu').value = equipeDe.get(email) || ''; if (m) { dlg.querySelector('#on').value = m.operador_nome; dlg.querySelector('#om').value = m.matricula || ''; } };
   on('[data-a=criar]', async b => {
     const x = f[v('f')], mo = v('mo').toLowerCase(), oe = v('oe').toLowerCase();
     if (!v('on') || !oe.includes('@')) return alert('Informe nome e e-mail do operador.');
+    if (!v('tu')) return alert('Escolha a equipe do operador.');
     if (!v('cd') || !v('ch') || !v('ci')) return alert('Informe data, hora e ID da chamada.');
     if (!mo) return alert('Escolha o supervisor que dará a 1ª nota.');
     const link = v('link'), arquivos = [...dlg.querySelector('#arq').files];
@@ -258,6 +264,10 @@ async function nova() {
     b.disabled = true;
     const r = await sb.from(T).insert({ titulo: x.nome, modelo: { media: x.media, itens: x.itens }, operador_nome: v('on'), operador_email: oe, matricula: v('om'), respostas: { x: { turno: v('tu'), data: v('cd'), hora: v('ch'), chamada: v('ci'), kpi } }, criador: eu(), responsavel: mo, cadeia: [eu()], envolvidos: [...new Set([eu(), mo])], estagio: 'Enviado ao Supervisor', prazo: v('pz') || (x.validade_dias ? d.toLocaleDateString('sv') : null), historico: [{ em: new Date().toISOString(), por: eu(), oque: 'Criou e enviou para a 1ª nota de ' + quem(mo) }] }).select('id').single();
     if (r.error) { b.disabled = false; return alert('Erro: ' + r.error.message); }
+    if (equipeDe.get(oe) !== v('tu')) {
+      const { error } = await sb.from(EQ).upsert({ email: oe, equipe: v('tu') });
+      if (error) alert('Monitoria criada, mas a equipe não foi salva no cadastro: ' + error.message);
+    }
     try { await anexar(r.data.id, link, arquivos); } catch (e) { alert('Monitoria criada, mas um anexo falhou. Anexe de novo na tela seguinte. ' + (e.message || '')); }
     ver(r.data.id);
   });
@@ -417,7 +427,7 @@ async function ver(id, refazer) {
   });
 }
 
-window.SanaMon = { acompanhamento, tela: html => { tela(html); return dlg; }, on, ver, seg, mmss, media, imprimir };
+window.SanaMon = { turnos: TURNOS, acompanhamento, tela: html => { tela(html); return dlg; }, on, ver, seg, mmss, media, imprimir };
 window.renderCentral = central; window.abrirCentralFichas = abrir;
 central();
 })();

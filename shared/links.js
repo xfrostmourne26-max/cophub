@@ -7,6 +7,7 @@ export const MODULOS = [
     titulo: 'HUB',
     links: [
       { nome: 'TEAMS', desc: 'Abre o Microsoft Teams, reaproveitando a aba que já estiver aberta.', href: 'https://teams.cloud.microsoft/' },
+      { nome: 'OUTLOOK', desc: 'Abre o Microsoft Outlook, reaproveitando a aba que já estiver aberta.', href: 'https://teams.cloud.microsoft/' },
       { nome: 'SANA', desc: 'Sistema de Auxílio e Nível de Atendimento: naturezas, e monitoria de qualidade.', href: '/sana/', interno: true },
       { nome: 'SUPORTE', desc: 'Dúvidas frequentes, ideias e ajuda direto pelo Teams.', href: '/suporte/', interno: true },
       { nome: 'POLÍTICAS DO CAPI', desc: 'Consulte a política de privacidade da extensão Capi.', href: '/privacidade/', interno: true },
@@ -18,7 +19,7 @@ export const MODULOS = [
       { nome: 'INDRANET', desc: 'Site oficial da Indra.', href: 'https://www.indraweb.net/languages/pt-br/Paginas/default.aspx' },
       { nome: 'ADP', desc: 'Link direto para o ADP (bater o ponto).', href: 'https://apps.indraweb.net/prelogon.jsp?app=RECNOADP' },
       { nome: 'OPEN UNIVERSITY', desc: 'Cursos da OPEN para os Operadores.', href: 'https://openuniversity.csod.com/LMS/catalog/Welcome.aspx?tab_page_id=-67&tab_id=-1' },
-      { nome: 'UDEMY', desc: 'Cursos da UDEMY para os Operadores.', href: 'https://indra.udemy.com/organization/home/' }
+      { nome: 'UDEMY', desc: 'Cursos da UDEMY para os Operadores.', href: 'https://indra.udemy.com/organization/home/' },
     ]
   },
   {
