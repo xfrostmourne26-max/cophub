@@ -181,30 +181,15 @@ const BLOCO = {
     ...extra
   }),
 
-  /* Fatos sobre o solicitante. Pedido de apoio/viatura NÃO entra aqui. */
+  /* Fatos sobre o solicitante. Pedido de viatura, apoio, urgência ou "aguarda no local"
+     NUNCA entra no descritivo: o acionamento do 190 já evidencia isso. */
   solicitante: () => multi('info-solicitante', 'SOLICITANTE', ops([
     'PEDE ANONIMATO',
     ['IRÁ REPRESENTAR', 'RELATA QUE IRÁ REPRESENTAR']
-  ]), { pontoAntes: true, texto: '{valor}' }),
-
-  /* EXCEÇÃO: somente prioridade (violência doméstica contra a mulher) */
-  apoioPrioridade: (quando) => checkbox('apoio-prioridade', 'PEDE APOIO DA POLÍCIA (PRIORIDADE)', {
-    pontoAntes: true,
-    texto: 'PEDE APOIO DA POLÍCIA',
-    ...(quando ? { mostrarSe: quando } : {})
-  })
+  ]), { pontoAntes: true, texto: '{valor}' })
 };
 
 /* ---------- 3b. PRIORIDADES ---------- */
-const FAMILIARES = new Set(AUTORES_FAMILIARES.map(([rotulo]) => rotulo));
-
-/* Violência doméstica contra a mulher: autor familiar/parceiro e vítima que não é claramente homem */
-const violDomesticaMulher = campoAutor => valor => {
-  const autor = valor(campoAutor), vitima = valor('vitima');
-  if (!FAMILIARES.has(autor) || ['FILHO', 'PAI', 'VIZINHO'].includes(vitima)) return false;
-  return !(vitima === 'SOLICITANTE' && /ESPOSA|COMPANHEIRA|NAMORADA/.test(autor));
-};
-
 /* Desaparecimento prioritário: menor, idoso ou pessoa especial */
 const desaparecidoPrioritario = valor => {
   const pessoa = valor('pessoa');
@@ -276,8 +261,7 @@ return [
     ]), { pontoAntes: true, texto: 'RELATA AMEAÇAS DE {valor}' }),
     BLOCO.situacao(),
     BLOCO.recorrente(),
-    BLOCO.solicitante(),
-    BLOCO.apoioPrioridade(violDomesticaMulher('autor'))
+    BLOCO.solicitante()
   ], {
     icone: 'fa-solid fa-triangle-exclamation',
     cor: '#ea580c',
@@ -939,8 +923,7 @@ return [
       op('VÍTIMA PRECISA DE MÉDICO', 'A VÍTIMA NECESSITA DE ATENDIMENTO MÉDICO')
     ], { pontoAntes: true, texto: 'RELATA QUE {valor}' }),
     BLOCO.recorrente(),
-    BLOCO.solicitante(),
-    BLOCO.apoioPrioridade(violDomesticaMulher('agressor'))
+    BLOCO.solicitante()
   ], {
     id: 'lesao-corporal',
     icone: 'fa-solid fa-hand-fist',
@@ -1094,8 +1077,7 @@ return [
     ]),
 
     BLOCO.recorrente(),
-    BLOCO.solicitante(),
-    BLOCO.apoioPrioridade()
+    BLOCO.solicitante()
   ], {
     id: 'quebra-de-medida-protetiva',
     icone: 'fa-solid fa-shield-halved',
@@ -1237,12 +1219,11 @@ return [
       op('VÍTIMA GESTANTE', 'A VÍTIMA É GESTANTE')
     ], { pontoAntes: true, texto: 'RELATA QUE {valor}' }),
 
-    lista('aguarda', 'ONDE AGUARDA A EQUIPE', ops([
-      ['NO LOCAL', 'AGUARDA A EQUIPE NO LOCAL'],
-      ['PRÓXIMO AO ENDEREÇO', 'AGUARDA A EQUIPE PRÓXIMO AO ENDEREÇO POR SEGURANÇA'],
-      ['EM PONTO DE REFERÊNCIA', 'AGUARDA A EQUIPE EM PONTO DE REFERÊNCIA PRÓXIMO', { valor: 'ponto-ref' }],
-      ['EM VEÍCULO PRÓXIMO', 'AGUARDA A EQUIPE NO INTERIOR DE VEÍCULO PRÓXIMO AO LOCAL', { valor: 'veiculo' }],
-      ['ACOMPANHADO DE FAMILIARES', 'AGUARDA A EQUIPE ACOMPANHADO DE FAMILIARES'],
+    lista('aguarda', 'ONDE ESTÁ O SOLICITANTE', ops([
+      ['PRÓXIMO AO ENDEREÇO', 'SOLICITANTE ENCONTRA-SE PRÓXIMO AO ENDEREÇO POR SEGURANÇA'],
+      ['EM PONTO DE REFERÊNCIA', 'SOLICITANTE ENCONTRA-SE EM PONTO DE REFERÊNCIA PRÓXIMO', { valor: 'ponto-ref' }],
+      ['EM VEÍCULO PRÓXIMO', 'SOLICITANTE ENCONTRA-SE NO INTERIOR DE VEÍCULO PRÓXIMO AO LOCAL', { valor: 'veiculo' }],
+      ['ACOMPANHADO DE FAMILIARES', 'SOLICITANTE ENCONTRA-SE ACOMPANHADO DE FAMILIARES'],
       ['EM DESLOCAMENTO', 'INFORMA ESTAR EM DESLOCAMENTO PARA O LOCAL']
     ]), { pontoAntes: true }),
 
@@ -1250,25 +1231,24 @@ return [
       pontoAntes: true,
       placeholder: 'Ex.: em frente ao mercado da esquina, posto...',
       mostrarSe: { campo: 'aguarda', igual: 'ponto-ref' },
-      texto: 'LOCAL DE ENCONTRO: {valor}'
+      texto: 'PONTO DE REFERÊNCIA: {valor}'
     }),
 
-    BLOCO.veiculo('veiculo-aguarda', 'VEÍCULO EM QUE AGUARDA', {
+    BLOCO.veiculo('veiculo-aguarda', 'VEÍCULO EM QUE ESTÁ', {
       mostrarSe: { campo: 'aguarda', igual: 'veiculo' },
-      texto: 'VEÍCULO EM QUE AGUARDA: {valor}'
+      texto: 'SOLICITANTE ESTÁ NO VEÍCULO: {valor}'
+    }),
+
+    checkbox('contato-chegada', 'CONTATO AO CHEGAR NO LOCAL', {
+      pontoAntes: true,
+      texto: 'EQUIPE DEVE FAZER CONTATO AO CHEGAR NO LOCAL'
     }),
 
     area('detalhes', 'OBSERVAÇÕES COMPLEMENTARES', {
       pontoAntes: true,
       placeholder: 'Ex.: veículo para transporte, previsão de chegada, contato...',
       texto: '{valor}'
-    }),
-
-    lista('solicitacao', 'SOLICITAÇÃO', ops([
-      ['PEDE ACOMPANHAMENTO NO LOCAL', 'PEDE ACOMPANHAMENTO POLICIAL PARA SEGURANÇA DURANTE A RETIRADA'],
-      ['PEDE CONTATO AO CHEGAR', 'PEDE QUE A EQUIPE FAÇA CONTATO AO CHEGAR NO LOCAL'],
-      'PEDE APOIO DA POLÍCIA'
-    ]), { pontoAntes: true })
+    })
   ], {
     id: 'retirada-de-pertences',
     icone: 'fa-solid fa-suitcase',
