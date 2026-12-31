@@ -961,7 +961,7 @@ return [
   categoria('Perturbação do Sossego', 'Crime contra a Paz', [
     multi('perturbacao', 'TIPO', [
       ...ops([
-        'SOM ALTO', 'SOM AUTOMOTIVO', 'CARRO DE SOM', 'KARAOKE', 'MÚSICA AO VIVO', 'FESTA',
+        'SOM ALTO','MÚSICAS COM LETRAS OBSCENAS', 'SOM AUTOMOTIVO', 'CARRO DE SOM', 'KARAOKE', 'MÚSICA AO VIVO', 'FESTA',
         'GRITARIA', 'ALGAZARRA', 'FALADEIRA', 'DISCUSSÕES', 'FOGOS', 'BOMBINHA',
         'MOTOCICLETA', 'MOTOCICLETA SEM ESCAPAMENTO', 'CORTE DE GIRO', 'AUTOMÓVEL',
         'LATIDOS', 'CULTO RELIGIOSO', 'MAQUINÁRIO', 'OBRA',
