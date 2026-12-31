@@ -961,13 +961,14 @@ return [
   categoria('Perturbação do Sossego', 'Crime contra a Paz', [
     multi('perturbacao', 'TIPO', [
       ...ops([
-        'SOM ALTO','MÚSICAS COM LETRAS OBSCENAS', 'SOM AUTOMOTIVO', 'CARRO DE SOM', 'KARAOKE', 'MÚSICA AO VIVO', 'FESTA',
+        'SOM ALTO', 'MÚSICAS COM LETRAS OBSCENAS', 'SOM AUTOMOTIVO', 'CARRO DE SOM', 'KARAOKE', 'MÚSICA AO VIVO', 'FESTA',
         'GRITARIA', 'ALGAZARRA', 'FALADEIRA', 'DISCUSSÕES', 'FOGOS', 'BOMBINHA',
         'MOTOCICLETA', 'MOTOCICLETA SEM ESCAPAMENTO', 'CORTE DE GIRO', 'AUTOMÓVEL',
         'LATIDOS', 'CULTO RELIGIOSO', 'MAQUINÁRIO', 'OBRA',
         'ALARME DISPARADO', 'MANIFESTAÇÃO', 'ATOS LIBIDINOSOS', 'CHURRASCO'
       ], { natureza: NAT.sossego }),
       op('BRIGAS', { natureza: [NAT.sossego, NAT.viasFato] }),
+      op('CARRETA FURACÃO', { natureza: NAT.sossego }),
       op('EXAUSTOR', {
         palavrasChave: ['exaustor'],
         orientacao: 'Não geramos ocorrências de perturbação do sossego por conta de exaustor, acione a PREFEITURA "0156" ou a CIVIL "0197".'
