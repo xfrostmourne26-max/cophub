@@ -260,6 +260,7 @@ function buscar(q) {
     if (s) {
       out.push({
         c, s, via,
+        noNome: termos.every(x => c._nome.includes(x)),
         hits: hits.map(({ campoId, campoRotulo, valor, rotulo, campo }) => ({ campoId, campoRotulo, valor, rotulo, campo }))
       });
     }
@@ -268,7 +269,10 @@ function buscar(q) {
   return out.sort((a, b) => b.s - a.s || cmpPt(a.c.nome, b.c.nome)).slice(0, 60);
 }
 
+/* Opção que já abre marcada. Quem digitou o nome da categoria quer só abri-la
+   (ex.: "disparo" não pode marcar "DISPAROS RECORRENTES" no Disparo de Alarme). */
 function hitUnico(r) {
+  if (r.noNome) return null;
   const ops = r.hits.filter(h => !h.campo);
   return ops.length === 1 ? ops[0] : null;
 }

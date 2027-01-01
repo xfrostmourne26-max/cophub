@@ -328,7 +328,7 @@ return [
     }),
     texto('apoio-rg', 'NÚMERO DO RG/CPF', {
       pontoAntes: true, obrigatorio: true,
-      mostrarSe: { campo: 'orgao', igual: ORGAOS_ID },
+      mostrarSe: { campo: 'orgao', igual: ORGAOS_ID.filter(o => o !== 'POLÍCIA MILITAR') },
       placeholder: 'DOCUMENTO...',
       texto: 'PORTADOR DO DOCUMENTO: {valor}'
     }),
