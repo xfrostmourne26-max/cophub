@@ -160,8 +160,8 @@ async function inserirImagens(files, index) {
 const carregarScript = src => new Promise((res, rej) => document.head.append(Object.assign(document.createElement('script'), { src, onload: res, onerror: rej })));
 async function editar() {
   if (typeof Quill === 'undefined') {
-    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css' }));
-    await carregarScript('https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js');
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/quill@2.0.5/dist/quill.snow.css' }));
+    await carregarScript('https://cdn.jsdelivr.net/npm/quill@2.0.5/dist/quill.js');
   }
   quill ||= new Quill('#editor', { theme: 'snow', modules: {
     toolbar: [[{ header: [2, 3, false] }], ['bold', 'italic', 'underline'], [{ color: [] }, { background: [] }], [{ list: 'ordered' }, { list: 'bullet' }], ['blockquote', 'link', 'image', 'clean']],
