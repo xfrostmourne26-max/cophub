@@ -100,7 +100,7 @@ async function central() {
   gente?.then(() => { if (n === vez) desenhar(el); }); // os nomes chegam sem travar a tela
 }
 function desenhar(el) {
-  el.innerHTML = `<header class="topo"><h2>Central de monitoria</h2>${gestao() ? '<button class="btn" data-c="fichas">Fichas</button><button class="btn" data-c="acomp">Acompanhamento</button><button class="btn" data-c="qual">Qualidade mensal</button><button class="btn pri" data-c="nova">Nova monitoria</button>' : ''}<button class="btn" data-c="att">Atualizar</button></header>
+  el.innerHTML = `<header class="topo"><h2>Central de monitoria</h2>${gestao() ? '<button class="btn" data-c="fichas">Fichas</button><button class="btn" data-c="acomp">Acompanhamento</button><button class="btn" data-c="qual">Qualidade mensal</button><button class="btn pri" data-c="nova">Nova monitoria</button>' : ''}${['gerente', 'suporte', 'desenvolvedor'].includes(role) ? '<button class="btn" data-c="arq">Extrato e limpeza</button>' : ''}<button class="btn" data-c="att">Atualizar</button></header>
   <nav class="filtros">${Object.entries(FILTROS).map(([k, [nome, f]]) => `<button data-f="${k}" class="${k === 'atraso' ? 'mau' : ''}"><b>${lista.filter(f).length}</b>${nome}</button>`).join('')}</nav>
   <input type="search" class="procura" placeholder="Operador, matrícula, ficha ou e-mail de quem enviou"><div class="fila"></div>`;
   const pintar = () => {
@@ -116,6 +116,7 @@ function desenhar(el) {
   el.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => { filtro = b.dataset.f; pintar(); }; });
   const q = el.querySelector('.procura'); q.value = termo; q.oninput = () => { termo = q.value; pintar(); };
   el.querySelector('[data-c=att]').onclick = central;
+  const arq = el.querySelector('[data-c=arq]'); if (arq) arq.onclick = () => abrirArquivo();
   if (gestao()) { el.querySelector('[data-c=fichas]').onclick = fichas; el.querySelector('[data-c=nova]').onclick = nova; el.querySelector('[data-c=acomp]').onclick = acompanhamento; el.querySelector('[data-c=qual]').onclick = () => abrirQualidade(); }
   pintar();
   window.pedidosAcesso?.(el);
@@ -245,7 +246,7 @@ async function nova() {
   <label>Nome completo do operador <input id="on"></label><label>Matrícula <input id="om"></label><label>Equipe do operador <select id="tu"><option value="">Escolha…</option>${EQUIPES.map(e => `<option value="${e}">${e} — turno das ${TURNOS[e]}</option>`).join('')}</select></label>
   <label>Data da chamada <input id="cd" type="date" max="${hojeISO()}"></label><label>Hora da chamada <input id="ch" type="time" step="1"></label><label>ID da chamada <input id="ci" maxlength="60"></label>
   <h4>Anexos da chamada</h4><small>Depois de criada a monitoria, os anexos não podem ser alterados.</small>
-  <label>Link de áudio ou vídeo <input id="link" type="url" placeholder="https://…"></label><label>Arquivos de áudio ou imagem (até 5 MB cada) <input id="arq" type="file" accept="audio/*,image/*" multiple></label>
+  <label>Link de áudio ou vídeo <input id="link" type="url" placeholder="https://…"></label><label>Arquivos de áudio ou imagem (o áudio é comprimido antes do envio) <input id="arq" type="file" accept="audio/*,image/*" multiple></label>
   <h4>Indicadores (central telefônica / CAD)</h4><div class="kpis">${window.SANA_KPIS.map(([k, t]) => `<label>${t}<input type="number" min="0" step="any" data-kpi="${k}"></label>`).join('')}</div>
   <label>Prazo (vazio = o da ficha) <input id="pz" type="date"></label><label>Supervisor que dará a 1ª nota <select id="mo"><option value="">Escolha…</option>${opcoes(eu())}</select></label>
   <button class="btn pri" data-a="criar">Criar e enviar para nota</button></div>`);
@@ -258,7 +259,7 @@ async function nova() {
     if (!mo) return alert('Escolha o supervisor que dará a 1ª nota.');
     const link = v('link'), arquivos = [...dlg.querySelector('#arq').files];
     if (link && !/^https:\/\//i.test(link)) return alert('O link precisa começar com https://');
-    if (arquivos.some(a => !/^(audio|image)\//.test(a.type) || (a.type.startsWith('audio/') && a.size > 5 * 1048576))) return alert('Só imagem ou áudio de até 5 MB. Vídeo: use um link.');
+    if (arquivos.some(a => !/^(audio|image)\//.test(a.type) || (a.type.startsWith('audio/') && a.size > 40 * 1048576))) return alert('Só imagem ou áudio de até 40 MB. Vídeo: use um link.');
     const kpi = Object.fromEntries([...dlg.querySelectorAll('[data-kpi]')].filter(e => e.value !== '').map(e => [e.dataset.kpi, +e.value]));
     const d = new Date(); d.setDate(d.getDate() + (x.validade_dias || 0));
     b.disabled = true;
@@ -290,7 +291,30 @@ function calcular(mod, r) {
   return { nota, aprovado: !fora && nota >= mod.media };
 }
 
+const carregarScript = src => new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`)) return res(); const s = Object.assign(document.createElement('script'), { src, onload: res, onerror: () => { s.remove(); rej(new Error('Sem acesso ao ' + src)); } }); document.head.append(s); });
+
+/* Áudio vira MP3 mono 16 kHz / 24 kbps (cerca de 180 KB por minuto). Se não der, segue o original. */
+async function comprimirAudio(file) {
+  try {
+    await carregarScript('https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js');
+    const ctx = new OfflineAudioContext(1, 1, 16000);
+    const som = await ctx.decodeAudioData(await file.arrayBuffer());
+    const canais = Array.from({ length: som.numberOfChannels }, (_, i) => som.getChannelData(i));
+    const pcm = new Int16Array(som.length);
+    for (let i = 0; i < pcm.length; i++) pcm[i] = Math.max(-1, Math.min(1, canais.reduce((t, c) => t + c[i], 0) / canais.length)) * 32767;
+    const enc = new lamejs.Mp3Encoder(1, 16000, 24), partes = [];
+    for (let i = 0; i < pcm.length; i += 1152) {
+      partes.push(enc.encodeBuffer(pcm.subarray(i, i + 1152)));
+      if (i % (1152 * 200) === 0) await new Promise(r => setTimeout(r)); // não trava a tela
+    }
+    partes.push(enc.flush());
+    const mp3 = new File(partes, file.name.replace(/\.\w+$/, '') + '.mp3', { type: 'audio/mpeg' });
+    return mp3.size < file.size ? mp3 : file;
+  } catch (e) { console.warn('Áudio enviado sem compressão:', e); return file; }
+}
+
 async function comprimir(file) {
+  if (file.type.startsWith('audio/')) return comprimirAudio(file);
   if (!file.type.startsWith('image/')) return file;
   const img = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(img.width, img.height));
   const c = Object.assign(document.createElement('canvas'), { width: img.width * k, height: img.height * k });
